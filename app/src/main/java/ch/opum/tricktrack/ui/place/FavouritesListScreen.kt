@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +25,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,7 +34,6 @@ import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Work
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,13 +41,10 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -76,6 +70,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.opum.tricktrack.R
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.background
+import ch.opum.tricktrack.ui.ConnectedChoiceRow
+import ch.opum.tricktrack.ui.ChoiceOption
+import ch.opum.tricktrack.ui.theme.connectedShape
 import ch.opum.tricktrack.TripApplication
 import ch.opum.tricktrack.data.CarBrandHelper
 import ch.opum.tricktrack.data.place.SavedPlace
@@ -150,31 +149,12 @@ fun PlacesListScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize().clearFocusOnTap()) {
-        NavigationBar(
-            modifier = Modifier.fillMaxWidth(),
-            windowInsets = WindowInsets(0, 0, 0, 0)
-        ) {
-            tabTitles.forEachIndexed { index, title ->
-                NavigationBarItem(
-                    selected = selectedTabIndex == index,
-                    onClick = { viewModel.selectTab(index) },
-                    icon = {
-                        Icon(
-                            imageVector = tabIcons[index],
-                            contentDescription = title
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee()
-                        )
-                    }
-                )
-            }
-        }
+        ConnectedChoiceRow(
+            options = tabTitles.mapIndexed { index, title -> ChoiceOption(index, title) },
+            selected = selectedTabIndex,
+            onSelect = { viewModel.selectTab(it) },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
 
         if (showAddDialog) {
             AddSimpleItemBottomSheet(
@@ -800,57 +780,12 @@ fun GenericGroupedList(
                     val showDefaultLabel = isFirstHeader
                     isFirstHeader = false
                     stickyHeader {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.surface
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    shape = MaterialTheme.shapes.extraSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                ) {
-                                    Text(
-                                        text = header.toString(),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.width(8.dp))
-
-                                HorizontalDivider(
-                                    modifier = Modifier.weight(1f),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                                )
-
-                                if (showDefaultLabel) {
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = MaterialTheme.colorScheme.primary
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.favourites_header_default),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onPrimary,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        LetterHeader(letter = header, showDefaultLabel = showDefaultLabel)
                     }
-                    items(items) { item ->
+                    itemsIndexed(items) { index, item ->
                         SimpleListItem(
                             item = item,
+                            shape = connectedShape(index, items.size),
                             onEdit = { onEdit(item) },
                             isSelected = item.id == selectedId,
                             onSelect = { onSelect(item.id) },
@@ -881,18 +816,31 @@ fun SimpleListItem(
     onEdit: () -> Unit,
     isSelected: Boolean,
     onSelect: () -> Unit,
-    distanceUnit: ch.opum.tricktrack.data.DistanceUnit
+    distanceUnit: ch.opum.tricktrack.data.DistanceUnit,
+    shape: Shape = MaterialTheme.shapes.large
 ) {
+    Surface(
+        shape = shape,
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 1.dp)
+    ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp, horizontal = 16.dp),
+            .padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
             modifier = Modifier
                 .weight(1f)
-                .clickable(onClick = onEdit),
+                .clickable(onClick = onEdit)
+                .padding(vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             val localContext = LocalContext.current
@@ -913,10 +861,9 @@ fun SimpleListItem(
             ) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMediumEmphasized
                 )
-                item.subtitle?.let {
+                item.subtitle?.takeIf { it.isNotBlank() }?.let {
                     Text(
                         text = it,
                         style = MaterialTheme.typography.bodyMedium,
@@ -937,6 +884,7 @@ fun SimpleListItem(
             selected = isSelected,
             onClick = onSelect
         )
+    }
     }
 }
 
@@ -1005,41 +953,12 @@ fun SavedPlaceList(
             ) {
                 groupedFavorites.forEach { (header, items) ->
                     stickyHeader {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.surface
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    shape = MaterialTheme.shapes.extraSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                ) {
-                                    Text(
-                                        text = header.toString(),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.width(8.dp))
-
-                                HorizontalDivider(
-                                    modifier = Modifier.weight(1f),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                                )
-                            }
-                        }
+                        LetterHeader(letter = header, showDefaultLabel = false)
                     }
-                    itemsIndexed(items) { _, place ->
+                    itemsIndexed(items) { index, place ->
                         PlaceItem(
                             place = place,
+                            shape = connectedShape(index, items.size),
                             onEdit = { onEditPlace(place) }
                         )
                     }
@@ -1087,12 +1006,19 @@ fun AlphabetSidebar(
 
 
 @Composable
-fun PlaceItem(place: SavedPlace, onEdit: () -> Unit) {
+fun PlaceItem(place: SavedPlace, onEdit: () -> Unit, shape: Shape = MaterialTheme.shapes.large) {
+    Surface(
+        onClick = onEdit,
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 1.dp)
+    ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onEdit)
-            .padding(vertical = 8.dp, horizontal = 16.dp),
+            .padding(vertical = 14.dp, horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(
@@ -1105,8 +1031,7 @@ fun PlaceItem(place: SavedPlace, onEdit: () -> Unit) {
 
             Text(
                 text = place.name,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleMediumEmphasized
             )
             Text(
                 text = street,
@@ -1120,6 +1045,33 @@ fun PlaceItem(place: SavedPlace, onEdit: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+    }
+}
+}
+
+/** Letter heading of the alphabetical lists; the first one can label the default column. */
+@Composable
+private fun LetterHeader(letter: Char, showDefaultLabel: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(start = 32.dp, end = 28.dp, top = 16.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = letter.toString(),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f)
+        )
+        if (showDefaultLabel) {
+            Text(
+                text = stringResource(R.string.favourites_header_default),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
