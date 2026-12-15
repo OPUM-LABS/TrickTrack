@@ -241,7 +241,7 @@ fun TripItem(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Surface(
                                     onClick = { isMapExpanded = !isMapExpanded },
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = MaterialTheme.shapes.extraSmall,
                                     color = if (isMapExpanded) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
                                     contentColor = if (isMapExpanded) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
@@ -309,7 +309,7 @@ fun TripItem(
                             Spacer(modifier = Modifier.width(8.dp))
                             Surface(
                                 onClick = { isMapExpanded = !isMapExpanded },
-                                shape = RoundedCornerShape(8.dp),
+                                shape = MaterialTheme.shapes.extraSmall,
                                 color = if (isMapExpanded) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
                                 contentColor = if (isMapExpanded) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))

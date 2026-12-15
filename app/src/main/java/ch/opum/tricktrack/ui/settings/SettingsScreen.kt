@@ -1,5 +1,6 @@
 package ch.opum.tricktrack.ui.settings
 
+import ch.opum.tricktrack.ui.theme.LocalSuccessColors
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.Manifest
@@ -655,7 +656,7 @@ fun SettingsScreen(
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             ) {
                 Column(Modifier.padding(16.dp)) {
                     val themeOptions = listOf(
@@ -816,7 +817,7 @@ fun SettingsScreen(
             // Tracking Settings
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Row(
@@ -1472,7 +1473,7 @@ fun SettingsScreen(
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             ) {
                 Column(Modifier.padding(16.dp)) {
                     val exportLauncher = rememberLauncherForActivityResult(
@@ -1568,7 +1569,7 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { showServerSettingsDialog = true },
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -1612,17 +1613,17 @@ fun SettingsScreen(
                         Icon(
                             Icons.Default.CheckCircle,
                             contentDescription = stringResource(R.string.settings_permissions_all_granted_cd),
-                            tint = Color(0xFF4CAF50)
+                            tint = LocalSuccessColors.current.success
                         )
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 Icons.Default.Cancel,
                                 contentDescription = stringResource(R.string.settings_permissions_action_needed_cd),
-                                tint = Color(0xFFB00020)
+                                tint = MaterialTheme.colorScheme.error
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.settings_permissions_action_needed_text), color = Color(0xFFB00020))
+                            Text(stringResource(R.string.settings_permissions_action_needed_text), color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
@@ -1750,7 +1751,7 @@ fun LastMovementBottomSheet(
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             ) {
@@ -1842,7 +1843,7 @@ fun BatteryWarningCard(onClick: () -> Unit) {
             .fillMaxWidth()
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-        shape = RoundedCornerShape(8.dp)
+        shape = MaterialTheme.shapes.extraSmall
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -2175,7 +2176,7 @@ fun ScheduleBottomSheet(
                                 .clickable {
                                     tempSchedule[day]?.let { tempSchedule[day] = it.copy(isEnabled = !isEnabled) }
                                 },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = MaterialTheme.shapes.extraSmall,
                             color = if (isEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = if (isEnabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                             border = if (isEnabled) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -2296,7 +2297,7 @@ fun TimeSelectionCard(
     OutlinedCard(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp)
+        shape = MaterialTheme.shapes.small
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -2361,7 +2362,7 @@ private fun IndividualTimeButton(
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.extraSmall,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
@@ -2400,7 +2401,7 @@ fun PermissionWarningBanner(onAction: () -> Unit) {
             containerColor = MaterialTheme.colorScheme.errorContainer,
             contentColor = MaterialTheme.colorScheme.onErrorContainer
         ),
-        shape = RoundedCornerShape(12.dp)
+        shape = MaterialTheme.shapes.small
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -2421,8 +2422,8 @@ fun PermissionWarningBanner(onAction: () -> Unit) {
             Button(
                 onClick = onAction,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFB00020),
-                    contentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
                 )
             ) {
                 Text(stringResource(R.string.permission_banner_action))
@@ -2554,7 +2555,7 @@ fun PermissionRow(
             Icon(
                 imageVector = requirement.icon,
                 contentDescription = null,
-                tint = if (status.isGranted) Color(0xFF4CAF50) else Color(0xFFB00020),
+                tint = if (status.isGranted) LocalSuccessColors.current.success else MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(24.dp)
             )
         },
@@ -2563,11 +2564,11 @@ fun PermissionRow(
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = stringResource(R.string.permission_granted_cd),
-                    tint = Color(0xFF4CAF50).copy(alpha = 0.6f)
+                    tint = LocalSuccessColors.current.success.copy(alpha = 0.6f)
                 )
             } else {
                 TextButton(onClick = onEnable) {
-                    Text(stringResource(R.string.permission_enable), color = Color(0xFFB00020))
+                    Text(stringResource(R.string.permission_enable), color = MaterialTheme.colorScheme.error)
                 }
             }
         },

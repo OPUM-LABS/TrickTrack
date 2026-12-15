@@ -4,21 +4,20 @@ import android.app.Activity
 import android.os.Build
 import androidx.core.view.WindowCompat
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.delay
 import java.util.Calendar
-import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.time.Duration.Companion.minutes
 
@@ -38,138 +37,14 @@ fun calculateContrast(c1: Color, c2: Color): Float {
     return (lighter + 0.05f) / (darker + 0.05f)
 }
 
-private fun colorToHsl(color: Color): FloatArray {
-    val r = color.red
-    val g = color.green
-    val b = color.blue
+/** The accent colour as set in Appearance; 0 means the default purple. */
+fun accentColor(accentColorLong: Long): Color =
+    if (accentColorLong == 0L) Color(DEFAULT_ACCENT) else Color(accentColorLong.toInt())
 
-    val max = maxOf(r, g, b)
-    val min = minOf(r, g, b)
-    val delta = max - min
+const val DEFAULT_ACCENT = 0xFF6750A4L
 
-    val l = (max + min) / 2f
-    val s = if (delta == 0f) 0f else delta / (1f - abs(2f * l - 1f))
-    val h = when {
-        delta == 0f -> 0f
-        max == r -> ((g - b) / delta).let { ((it % 6f) + 6f) % 6f } * 60f
-        max == g -> (((b - r) / delta) + 2f) * 60f
-        else -> (((r - g) / delta) + 4f) * 60f
-    }
-    return floatArrayOf(h, s, l)
-}
-
-private fun hslToColor(h: Float, s: Float, l: Float, alpha: Float = 1f): Color {
-    val c = (1f - abs(2f * l - 1f)) * s
-    val x = c * (1f - abs((h / 60f) % 2f - 1f))
-    val m = l - c / 2f
-
-    val (rPrime, gPrime, bPrime) = when {
-        h < 60f -> Triple(c, x, 0f)
-        h < 120f -> Triple(x, c, 0f)
-        h < 180f -> Triple(0f, c, x)
-        h < 240f -> Triple(0f, x, c)
-        h < 300f -> Triple(x, 0f, c)
-        else -> Triple(c, 0f, x)
-    }
-
-    return Color(
-        red = (rPrime + m).coerceIn(0f, 1f),
-        green = (gPrime + m).coerceIn(0f, 1f),
-        blue = (bPrime + m).coerceIn(0f, 1f),
-        alpha = alpha
-    )
-}
-
-fun adjustColorForDarkTheme(color: Color): Color {
-    // In dark theme, text and icons appear on Grey10 (#121212) and Grey20 (#1E1E1E).
-    // Ensure contrast is at least 7.0:1 (AAA) while preserving hue and pleasant saturation.
-    if (calculateContrast(color, Grey10) >= 7.0f) {
-        return color
-    }
-
-    val hsl = colorToHsl(color)
-    val h = hsl[0]
-    val s = hsl[1]
-    var l = hsl[2]
-    val targetS = if (s >= 0.05f) s.coerceIn(0.35f, 0.75f) else 0f
-
-    var candidate = color
-    while (l < 0.90f && calculateContrast(candidate, Grey10) < 7.0f) {
-        l += 0.02f
-        candidate = hslToColor(h, targetS, l, color.alpha)
-    }
-    return candidate
-}
-
-fun adjustColorForLightTheme(color: Color): Color {
-    // In light theme, text and icons appear on White (#FFFFFF) and Grey90 (#E6E6E6).
-    // Ensure contrast is at least 4.8:1 (WCAG AA) against White.
-    if (calculateContrast(color, White) >= 4.8f) {
-        return color
-    }
-
-    val hsl = colorToHsl(color)
-    val h = hsl[0]
-    val s = hsl[1]
-    var l = hsl[2]
-    // Maintain rich saturation when darkening light colors so they don't look muddy
-    val targetS = if (s >= 0.05f) s.coerceAtLeast(0.55f) else 0f
-
-    var candidate = color
-    while (l > 0.12f && calculateContrast(candidate, White) < 4.8f) {
-        l -= 0.02f
-        candidate = hslToColor(h, targetS, l, color.alpha)
-    }
-    return candidate
-}
-
-fun buildCustomColorScheme(baseColor: Color, darkTheme: Boolean): ColorScheme {
-    return if (darkTheme) {
-        val effectivePrimary = adjustColorForDarkTheme(baseColor)
-        val isPrimaryDark = (0.299f * effectivePrimary.red + 0.587f * effectivePrimary.green + 0.114f * effectivePrimary.blue) < 0.6f
-        val onPrimaryColor = if (isPrimaryDark) White else Grey10
-
-        darkColorScheme(
-            primary = effectivePrimary,
-            primaryContainer = effectivePrimary.copy(alpha = 0.22f),
-            onPrimary = onPrimaryColor,
-            onPrimaryContainer = White,
-            secondary = effectivePrimary,
-            secondaryContainer = effectivePrimary.copy(alpha = 0.20f),
-            onSecondary = onPrimaryColor,
-            onSecondaryContainer = White,
-            background = Grey10,
-            surface = Grey20,
-            onBackground = Grey90,
-            onSurface = White
-        )
-    } else {
-        val effectivePrimary = adjustColorForLightTheme(baseColor)
-        val isPrimaryDark = (0.299f * effectivePrimary.red + 0.587f * effectivePrimary.green + 0.114f * effectivePrimary.blue) < 0.6f
-        val onPrimaryColor = if (isPrimaryDark) White else Grey10
-        val onPrimaryContainerColor = if (isPrimaryDark) effectivePrimary else Grey10
-
-        lightColorScheme(
-            primary = effectivePrimary,
-            primaryContainer = effectivePrimary.copy(alpha = 0.18f),
-            onPrimary = onPrimaryColor,
-            onPrimaryContainer = onPrimaryContainerColor,
-            secondary = effectivePrimary,
-            secondaryContainer = effectivePrimary.copy(alpha = 0.15f),
-            onSecondary = onPrimaryColor,
-            onSecondaryContainer = onPrimaryContainerColor,
-            background = Grey90,
-            surface = White,
-            onBackground = Grey10,
-            onSurface = Grey10
-        )
-    }
-}
-
-fun buildCustomColorScheme(accentColorLong: Long, darkTheme: Boolean): ColorScheme {
-    val baseColor = if (accentColorLong == 0L) Color(0xFF6750A4L) else Color(accentColorLong.toInt())
-    return buildCustomColorScheme(baseColor, darkTheme)
-}
+/** The green for "granted" and "valid" (permission rows, server test), matching the light or dark theme. */
+val LocalSuccessColors = staticCompositionLocalOf { AccentScheme.success(dark = false) }
 
 @Composable
 fun rememberCurrentHour(): Int {
@@ -204,11 +79,9 @@ fun TrickTrackTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        specialTheme != SpecialThemeHelper.THEME_NONE -> {
-            val primaryColor = SpecialThemeHelper.getPrimaryColor(specialTheme, accentColorHex, currentHour)
-            buildCustomColorScheme(primaryColor, darkTheme)
-        }
-        else -> buildCustomColorScheme(accentColorHex, darkTheme)
+        specialTheme != SpecialThemeHelper.THEME_NONE ->
+            AccentScheme.colorScheme(SpecialThemeHelper.getPrimaryColor(specialTheme, accentColorHex, currentHour), darkTheme)
+        else -> AccentScheme.colorScheme(accentColor(accentColorHex), darkTheme)
     }
 
     val isHeaderBackgroundDark = if (dynamicColor) {
@@ -216,7 +89,7 @@ fun TrickTrackTheme(
     } else if (headerGradient != null) {
         SpecialThemeHelper.isGradientDark(headerGradient)
     } else {
-        val rawAccent = if (accentColorHex == 0L) Color(0xFF6750A4L) else Color(accentColorHex.toInt())
+        val rawAccent = accentColor(accentColorHex)
         (0.299f * rawAccent.red + 0.587f * rawAccent.green + 0.114f * rawAccent.blue) < 0.6f
     }
 
@@ -230,9 +103,14 @@ fun TrickTrackTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    // Material 3 Expressive: springs that settle with a small bounce, one corner scale, and the full type scale.
+    CompositionLocalProvider(LocalSuccessColors provides AccentScheme.success(darkTheme)) {
+        MaterialExpressiveTheme(
+            colorScheme = colorScheme,
+            motionScheme = MotionScheme.expressive(),
+            shapes = TrickTrackShapes,
+            typography = Typography,
+            content = content
+        )
+    }
 }

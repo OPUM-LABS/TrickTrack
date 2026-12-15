@@ -412,7 +412,7 @@ fun EditTripDialog(
                     readOnly = true,
                     label = { Text(stringResource(R.string.date_label)) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = TextFieldDefaults.colors(
                         unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                         focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
@@ -439,7 +439,7 @@ fun EditTripDialog(
             // Card 2: Departure Card (Start Time + Start Address)
             Surface(
                 modifier = Modifier.fillMaxWidth().clearFocusOnTap(),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             ) {
@@ -553,7 +553,7 @@ fun EditTripDialog(
             // Card 3: Arrival Card (End Time + End Address)
             Surface(
                 modifier = Modifier.fillMaxWidth().clearFocusOnTap(),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             ) {
@@ -739,7 +739,7 @@ fun EditTripDialog(
                                 }
                             }
                         },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = TextFieldDefaults.colors(
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -802,7 +802,7 @@ fun EditTripDialog(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = TextFieldDefaults.colors(
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -1048,7 +1048,7 @@ fun EditTripDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = ExposedDropdownMenuDefaults.textFieldColors(
                         unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                         focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),

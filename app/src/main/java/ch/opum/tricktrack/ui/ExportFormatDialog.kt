@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Article
@@ -168,7 +167,7 @@ fun ExportFormatDialog(
             // Trip Scope Selector
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             ) {
@@ -276,7 +275,7 @@ fun ExportFormatDialog(
                             selectedTabIndex = 0 // Open Document Header tab when switching to PDF
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaterialTheme.shapes.small,
                         colors = CardDefaults.outlinedCardColors(
                             containerColor = if (selectedFormat == "PDF") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
                         ),
@@ -320,7 +319,7 @@ fun ExportFormatDialog(
                             selectedTabIndex = 1 // Jump straight to Columns tab for CSV
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaterialTheme.shapes.small,
                         colors = CardDefaults.outlinedCardColors(
                             containerColor = if (selectedFormat == "CSV") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
                         ),
@@ -362,7 +361,7 @@ fun ExportFormatDialog(
             // Two-Tabbed Options Box
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column {
@@ -422,7 +421,7 @@ fun ExportFormatDialog(
                                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = driverExpanded) },
                                             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true).fillMaxWidth(),
                                             enabled = includeDriver && hasDrivers,
-                                            shape = RoundedCornerShape(16.dp),
+                                            shape = MaterialTheme.shapes.medium,
                                             colors = ExposedDropdownMenuDefaults.textFieldColors(
                                                 unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                                                 focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
@@ -471,7 +470,7 @@ fun ExportFormatDialog(
                                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = companyExpanded) },
                                             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true).fillMaxWidth(),
                                             enabled = includeCompany && hasCompanies,
-                                            shape = RoundedCornerShape(16.dp),
+                                            shape = MaterialTheme.shapes.medium,
                                             colors = ExposedDropdownMenuDefaults.textFieldColors(
                                                 unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                                                 focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
@@ -534,7 +533,7 @@ fun ExportFormatDialog(
                                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = vehicleExpanded) },
                                             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true).fillMaxWidth(),
                                             enabled = includeVehicle && hasVehicles,
-                                            shape = RoundedCornerShape(16.dp),
+                                            shape = MaterialTheme.shapes.medium,
                                             colors = ExposedDropdownMenuDefaults.textFieldColors(
                                                 unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                                                 focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
@@ -654,7 +653,7 @@ fun ExportFormatDialog(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

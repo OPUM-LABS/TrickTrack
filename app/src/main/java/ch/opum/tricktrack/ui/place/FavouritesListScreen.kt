@@ -359,7 +359,7 @@ fun BrandSelectionField(
                 modifier = Modifier
                     .weight(1f)
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable, true),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = ExposedDropdownMenuDefaults.textFieldColors(
                     unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                     focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
@@ -521,7 +521,7 @@ fun AddSimpleItemBottomSheet(
                     },
                     label = { Text(stringResource(R.string.odometer_label)) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = TextFieldDefaults.colors(
                         unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                         focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
@@ -666,7 +666,7 @@ fun EditSimpleItemBottomSheet(
                     },
                     label = { Text(stringResource(R.string.odometer_label)) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = TextFieldDefaults.colors(
                         unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                         focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
@@ -755,7 +755,7 @@ fun GenericGroupedList(
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
@@ -811,7 +811,7 @@ fun GenericGroupedList(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = MaterialTheme.shapes.extraSmall,
                                     color = MaterialTheme.colorScheme.primary
                                 ) {
                                     Text(
@@ -965,7 +965,7 @@ fun SavedPlaceList(
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
@@ -1016,7 +1016,7 @@ fun SavedPlaceList(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = MaterialTheme.shapes.extraSmall,
                                     color = MaterialTheme.colorScheme.primary
                                 ) {
                                     Text(

@@ -282,7 +282,7 @@ fun ClearableTextField(
     prefix: @Composable (() -> Unit)? = null,
     singleLine: Boolean = true,
     isFilled: Boolean = false,
-    shape: Shape = RoundedCornerShape(16.dp)
+    shape: Shape = MaterialTheme.shapes.medium
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -375,6 +375,8 @@ fun DialogAcceptButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
+        // Expressive: the round button squares off a little while pressed
+        shapes = IconButtonDefaults.shapes(),
         colors = IconButtonDefaults.filledIconButtonColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
         )
@@ -397,6 +399,8 @@ fun DialogDeclineButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
+        // Expressive: the round button squares off a little while pressed
+        shapes = IconButtonDefaults.shapes(),
         colors = IconButtonDefaults.filledIconButtonColors(
             containerColor = MaterialTheme.colorScheme.errorContainer
         )
@@ -419,6 +423,8 @@ fun DialogResetButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
+        // Expressive: the round button squares off a little while pressed
+        shapes = IconButtonDefaults.shapes(),
         colors = IconButtonDefaults.filledIconButtonColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer
         )

@@ -1,5 +1,6 @@
 package ch.opum.tricktrack.ui.settings
 
+import ch.opum.tricktrack.ui.theme.LocalSuccessColors
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Context
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cancel
@@ -84,8 +84,8 @@ fun ServerSettingsDialog(
     var photonTestColor by remember { mutableStateOf(Color.Unspecified) }
     var isPhotonValid by rememberSaveable { mutableStateOf(false) }
 
-    val errorColor = Color(0xFFB00020)
-    val successColor = Color(0xFF4CAF50)
+    val errorColor = MaterialTheme.colorScheme.error
+    val successColor = LocalSuccessColors.current.success
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -223,7 +223,7 @@ fun ServerConfigCard(
 ) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp)
+        shape = MaterialTheme.shapes.medium
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -251,7 +251,8 @@ fun ServerConfigCard(
                     else testColor
                 val contentColor = if (testColor == Color.Unspecified) 
                     MaterialTheme.colorScheme.onSecondaryContainer 
-                    else Color.White
+                    else if (testColor == MaterialTheme.colorScheme.error) MaterialTheme.colorScheme.onError
+                    else LocalSuccessColors.current.onSuccess
 
                 Button(
                     onClick = onTest,

@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import ch.opum.tricktrack.ui.theme.Grey10
+import ch.opum.tricktrack.ui.theme.accentColor
 import ch.opum.tricktrack.ui.theme.SpecialThemeHelper
 import ch.opum.tricktrack.ui.theme.rememberCurrentHour
 import androidx.compose.ui.platform.LocalContext
@@ -334,7 +335,7 @@ fun MainScreen(
             if (currentScreen != Screen.Onboarding) {
                 val currentHour = rememberCurrentHour()
                 val headerGradient = SpecialThemeHelper.getHeaderGradient(specialTheme, currentHour)
-                val rawAccentColor = if (accentColorHex == 0L) Color(0xFF6750A4L) else Color(accentColorHex.toInt())
+                val rawAccentColor = accentColor(accentColorHex)
                 val isHeaderDark = if (headerGradient != null) {
                     SpecialThemeHelper.isGradientDark(headerGradient)
                 } else if (isDynamicColorEnabled) {
@@ -726,8 +727,8 @@ fun MainScreen(
                                     BadgedBox(
                                         badge = {
                                             Badge(
-                                                containerColor = Color(0xFFB00020),
-                                                contentColor = Color.White
+                                                containerColor = MaterialTheme.colorScheme.error,
+                                                contentColor = MaterialTheme.colorScheme.onError
                                             ) {
                                                 Text(reviewCount.toString())
                                             }

@@ -73,7 +73,7 @@ object SpecialThemeHelper {
             THEME_SUNSET -> Color(0xFFE94057)
             THEME_OCEAN -> Color(0xFF0099FF)
             THEME_AURORA -> Color(0xFF00C9FF)
-            else -> if (defaultColorLong == 0L) Color(0xFF6750A4L) else Color(defaultColorLong.toInt())
+            else -> accentColor(defaultColorLong)
         }
     }
 

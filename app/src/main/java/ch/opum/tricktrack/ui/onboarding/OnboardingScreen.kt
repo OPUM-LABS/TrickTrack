@@ -1,5 +1,7 @@
 package ch.opum.tricktrack.ui.onboarding
 
+import androidx.compose.material3.MaterialTheme
+import ch.opum.tricktrack.ui.theme.LocalSuccessColors
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.annotation.SuppressLint
@@ -212,7 +214,7 @@ fun WelcomeStep(
             // 3-Step Overview Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
                 )
@@ -363,7 +365,7 @@ fun PermissionsStep(
 
             // Privacy Guarantee Box
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                 modifier = Modifier.fillMaxWidth()
@@ -382,7 +384,7 @@ fun PermissionsStep(
             // Permissions Checklist Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = MaterialTheme.shapes.medium
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     // 1. Precise Location
@@ -503,8 +505,8 @@ fun PermissionsStep(
                 modifier = Modifier.weight(0.62f),
                 colors = if (areAllPermissionsGranted) {
                     ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF2E7D32),
-                        contentColor = Color.White
+                        containerColor = LocalSuccessColors.current.success,
+                        contentColor = LocalSuccessColors.current.onSuccess
                     )
                 } else {
                     ButtonDefaults.buttonColors()
@@ -532,7 +534,7 @@ fun PermissionCheckRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (isGranted) Color(0xFF2E7D32) else MaterialTheme.colorScheme.primary,
+            tint = if (isGranted) LocalSuccessColors.current.success else MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(26.dp)
         )
         Spacer(modifier = Modifier.width(12.dp))
@@ -547,12 +549,12 @@ fun PermissionCheckRow(
                 if (isGranted) {
                     Surface(
                         shape = RoundedCornerShape(4.dp),
-                        color = Color(0xFF2E7D32).copy(alpha = 0.2f)
+                        color = LocalSuccessColors.current.successContainer
                     ) {
                         Text(
                             text = "✓ " + stringResource(R.string.onboarding_permission_granted_chip),
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF2E7D32),
+                            color = LocalSuccessColors.current.onSuccessContainer,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
@@ -593,13 +595,13 @@ fun PermissionCheckRow(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(Color(0xFF2E7D32), shape = CircleShape),
+                    .background(LocalSuccessColors.current.success, shape = CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = LocalSuccessColors.current.onSuccess,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -686,7 +688,7 @@ fun AddFavouritesStep(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = MaterialTheme.shapes.medium
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     // Driver Name
@@ -750,7 +752,7 @@ fun AddFavouritesStep(
                             modifier = Modifier
                                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true)
                                 .fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = MaterialTheme.shapes.medium,
                             colors = ExposedDropdownMenuDefaults.textFieldColors(
                                 unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                                 focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
@@ -1010,7 +1012,7 @@ fun TrackingPreferenceStep(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = MaterialTheme.shapes.medium
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     // Auto Tracking
