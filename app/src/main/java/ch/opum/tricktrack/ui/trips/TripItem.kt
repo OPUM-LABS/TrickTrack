@@ -5,6 +5,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +52,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -84,20 +88,31 @@ fun TripItem(
     onLongClick: (() -> Unit)? = null,
     onUpdatePolyline: ((String) -> Unit)? = null,
     onResolvedCoords: ((Double, Double, Double, Double, String?) -> Unit)? = null,
-    onRefreshMap: (() -> Unit)? = null
+    onRefreshMap: (() -> Unit)? = null,
+    shape: Shape = CardDefaults.shape
 ) {
     val trip = tripWithVehicle.trip
+    val containerColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "tripContainerColor"
+    )
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp) // Added horizontal padding
+            .padding(horizontal = 16.dp, vertical = 1.dp)
             .snowObstacle("trip_${trip.id}")
+            .clip(shape)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
             ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Column {
@@ -161,8 +176,7 @@ fun TripItem(
                         ) {
                             Text(
                                 text = DistanceFormatter.format(effectiveDist, distanceUnit),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMediumEmphasized,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
@@ -175,8 +189,7 @@ fun TripItem(
                     } else {
                         Text(
                             text = DistanceFormatter.format(effectiveDist, distanceUnit),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -353,7 +366,7 @@ fun TripItem(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(160.dp),
-                        shape = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp),
+                        shape = RectangleShape, // the card clips the map to its own corners
                         border = null,
                         isInteractive = false,
                         onRouteCalculated = onUpdatePolyline,
@@ -382,4 +395,20 @@ fun TripItem(
             }
         }
     }
+}
+
+/**
+ * Shape of a trip card inside one day's group: the group reads as one block with
+ * large outer corners and small corners between its cards.
+ */
+@Composable
+fun tripGroupShape(index: Int, count: Int): Shape {
+    val outer = MaterialTheme.shapes.large.topStart
+    val inner = MaterialTheme.shapes.extraSmall.topStart
+    return RoundedCornerShape(
+        topStart = if (index == 0) outer else inner,
+        topEnd = if (index == 0) outer else inner,
+        bottomStart = if (index == count - 1) outer else inner,
+        bottomEnd = if (index == count - 1) outer else inner
+    )
 }

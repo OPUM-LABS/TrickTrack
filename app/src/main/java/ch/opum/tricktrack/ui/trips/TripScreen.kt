@@ -5,6 +5,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -39,6 +41,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
+import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -195,8 +198,7 @@ fun TripScreen(
                     )
                     Text(
                         text = totalDistanceFormatted,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.headlineMediumEmphasized
                     )
                     val subLineText = if (expenseTrackingEnabled) {
                         pluralStringResource(R.plurals.trips_count_with_expenses, tripCount, tripCount, totalExpense, expenseCurrency)
@@ -228,6 +230,7 @@ fun TripScreen(
 
                 CompositionLocalProvider(LocalDensity provides buttonDensity) {
                     FilledTonalButton(
+                        shapes = ButtonDefaults.shapes(),
                         onClick = {
                             if (isTracking) {
                                 appViewModel.stopTrip()
@@ -447,7 +450,7 @@ fun TripScreen(
                                     isAllCollapsed = true
                                 }
                             }
-                                .padding(vertical = 16.dp, horizontal = 16.dp),
+                                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             // Left side: Date
@@ -500,10 +503,11 @@ fun TripScreen(
                             exit = shrinkVertically() + fadeOut()
                         ) {
                             Column {
-                                group.trips.forEach { tripWithVehicle ->
+                                group.trips.forEachIndexed { index, tripWithVehicle ->
                                     val isTripSelected = tripWithVehicle.trip.id in selectedTripIds
                                     TripItem(
                                         tripWithVehicle = tripWithVehicle,
+                                        shape = tripGroupShape(index, group.trips.size),
                                         isSelectionMode = isSelectionMode,
                                         isSelected = isTripSelected,
                                         isOdometerMode = isOdometerModeEnabled,
@@ -603,7 +607,7 @@ fun TripScreen(
                     .padding(bottom = 32.dp)
             ) {
                 AnimatedVisibility(
-                    visible = showButton,
+                    visible = showButton && !isSelectionMode,
                     enter = fadeIn() + expandVertically(),
                     exit = fadeOut() + shrinkVertically()
                 ) {
@@ -630,6 +634,21 @@ fun TripScreen(
                         )
                     }
                 }
+            }
+
+            // Actions for the selected trips (full name: the Box sits in a Column, whose
+            // scoped AnimatedVisibility would otherwise be picked)
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isSelectionMode,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = FloatingToolbarDefaults.ScreenOffset),
+                enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                    scaleIn(MaterialTheme.motionScheme.fastSpatialSpec(), initialScale = 0.8f),
+                exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                    scaleOut(MaterialTheme.motionScheme.fastSpatialSpec(), targetScale = 0.8f)
+            ) {
+                TripSelectionToolbar(listViewModel = listViewModel)
             }
         }
     }

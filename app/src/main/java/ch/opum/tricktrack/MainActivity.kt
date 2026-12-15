@@ -30,10 +30,8 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.automirrored.filled.MergeType
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Badge
@@ -43,8 +41,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -80,7 +78,6 @@ import ch.opum.tricktrack.ui.ConfirmationBottomSheet
 import ch.opum.tricktrack.ui.ExportFormatDialog
 import ch.opum.tricktrack.ui.FilterDialog
 import ch.opum.tricktrack.ui.TripTrigger
-import ch.opum.tricktrack.ui.MergeValidationResult
 import ch.opum.tricktrack.ui.AppViewModel
 import ch.opum.tricktrack.ui.ExportViewModel
 import ch.opum.tricktrack.ui.TripEditViewModel
@@ -89,8 +86,6 @@ import ch.opum.tricktrack.ui.ViewModelFactory
 import ch.opum.tricktrack.ui.review.ReviewViewModel
 import ch.opum.tricktrack.ui.settings.SettingsViewModel
 import ch.opum.tricktrack.ui.clearFocusOnTap
-import ch.opum.tricktrack.ui.components.BulkEditTripsDialog
-import ch.opum.tricktrack.ui.components.MergeTripsDialog
 import ch.opum.tricktrack.ui.components.LocalMapTheme
 import ch.opum.tricktrack.ui.components.PencilHelpHint
 import ch.opum.tricktrack.ui.components.LocalSnowObstacleRegistry
@@ -408,124 +403,7 @@ fun MainScreen(
                     actions = {
                         when (currentScreen) {
                             Screen.TripList -> {
-                                if (isSelectionMode) {
-                                    var showBulkEditDialog by rememberSaveable { mutableStateOf(false) }
-                                    var showMergeDialog by rememberSaveable { mutableStateOf(false) }
-                                    var showDeleteConfirmationDialog by rememberSaveable { mutableStateOf(false) }
-                                    val confirmedTrips by listViewModel.confirmedTrips.collectAsStateWithLifecycle()
-                                    val distanceUnit by listViewModel.distanceUnit.collectAsStateWithLifecycle()
-                                    val isOdometerModeEnabled by listViewModel.isOdometerModeEnabled.collectAsStateWithLifecycle()
-                                    val allVehicles by listViewModel.allVehicles.collectAsStateWithLifecycle()
-
-                                    IconButton(onClick = { showBulkEditDialog = true }) {
-                                        Icon(
-                                            imageVector = Icons.Default.Edit,
-                                            contentDescription = stringResource(R.string.action_bulk_edit_trips)
-                                        )
-                                    }
-
-                                    IconButton(
-                                        onClick = {
-                                            val selectedTripsList = confirmedTrips
-                                                .map { it.trip }
-                                                .filter { it.id in selectedTripIds }
-                                            val validation = listViewModel.validateMerge(selectedTripsList)
-                                            when (validation) {
-                                                is MergeValidationResult.Valid -> {
-                                                    showMergeDialog = true
-                                                }
-                                                is MergeValidationResult.TooFewTrips -> {
-                                                    Toast.makeText(context, R.string.merge_trips_consecutive_warning, Toast.LENGTH_SHORT).show()
-                                                }
-                                                is MergeValidationResult.DifferentVehicles -> {
-                                                    Toast.makeText(context, R.string.merge_trips_same_vehicle_warning, Toast.LENGTH_SHORT).show()
-                                                }
-                                                is MergeValidationResult.NotConsecutive -> {
-                                                    Toast.makeText(context, R.string.merge_trips_consecutive_warning, Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.MergeType,
-                                            contentDescription = stringResource(R.string.action_merge_trips)
-                                        )
-                                    }
-
-                                    IconButton(onClick = { showDeleteConfirmationDialog = true }) {
-                                        Icon(
-                                            imageVector = Icons.Default.Delete,
-                                            contentDescription = stringResource(R.string.action_delete)
-                                        )
-                                    }
-
-                                    if (showDeleteConfirmationDialog) {
-                                        ConfirmationBottomSheet(
-                                            title = stringResource(R.string.delete_selected_trips_title),
-                                            message = pluralStringResource(R.plurals.delete_selected_trips_confirmation, selectedTripIds.size, selectedTripIds.size),
-                                            icon = Icons.Default.Delete,
-                                            onConfirm = {
-                                                listViewModel.deleteSelectedTrips()
-                                                showDeleteConfirmationDialog = false
-                                            },
-                                            onDismiss = { showDeleteConfirmationDialog = false }
-                                        )
-                                    }
-
-                                    if (showBulkEditDialog) {
-                                        val selectedTripsList = remember(selectedTripIds, confirmedTrips) {
-                                            confirmedTrips
-                                                .map { it.trip }
-                                                .filter { it.id in selectedTripIds }
-                                        }
-                                        BulkEditTripsDialog(
-                                            selectedTrips = selectedTripsList,
-                                            allVehicles = allVehicles,
-                                            onDismiss = { showBulkEditDialog = false },
-                                            onConfirm = { targetType, updateType, targetVehicleId, updateVehicle, targetDescription, updateDescription ->
-                                                listViewModel.bulkUpdateSelectedTrips(
-                                                    targetType = targetType,
-                                                    updateType = updateType,
-                                                    targetVehicleId = targetVehicleId,
-                                                    updateVehicle = updateVehicle,
-                                                    targetDescription = targetDescription,
-                                                    updateDescription = updateDescription
-                                                )
-                                                showBulkEditDialog = false
-                                            }
-                                        )
-                                    }
-
-                                    if (showMergeDialog) {
-                                        val selectedTripsList = remember(selectedTripIds, confirmedTrips) {
-                                            confirmedTrips
-                                                .map { it.trip }
-                                                .filter { it.id in selectedTripIds }
-                                                .sortedBy { it.date.time }
-                                        }
-                                        val vehicle = remember(selectedTripsList, allVehicles) {
-                                            val vId = selectedTripsList.firstOrNull()?.vehicleId
-                                            allVehicles.find { it.id == vId }
-                                        }
-
-                                        MergeTripsDialog(
-                                            selectedTrips = selectedTripsList,
-                                            vehicle = vehicle,
-                                            distanceUnit = distanceUnit,
-                                            isOdometerMode = isOdometerModeEnabled,
-                                            onDismiss = { showMergeDialog = false },
-                                            onConfirm = { finalType, finalDesc ->
-                                                listViewModel.mergeSelectedTrips(
-                                                    selected = selectedTripsList,
-                                                    finalType = finalType,
-                                                    finalDescription = finalDesc,
-                                                    isOdometerMode = isOdometerModeEnabled
-                                                )
-                                                showMergeDialog = false
-                                            }
-                                        )
-                                    }
-                                } else {
+                                if (!isSelectionMode) {
                                 var showFilterDialog by rememberSaveable { mutableStateOf(value = false) }
                                 var showExportDialog by rememberSaveable { mutableStateOf(value = false) }
                                 val isFilterActive by listViewModel.isFilterActive.collectAsStateWithLifecycle()
@@ -717,11 +595,11 @@ fun MainScreen(
         },
         bottomBar = {
             if (currentScreen != Screen.Onboarding) {
-                NavigationBar {
+                ShortNavigationBar {
                     val items =
                         listOf(Screen.Review, Screen.TripList, Screen.PlacesList, Screen.Settings)
                     items.forEach { screen ->
-                        NavigationBarItem(
+                        ShortNavigationBarItem(
                             icon = {
                                 if ((screen is Screen.Review) && reviewCount > 0) {
                                     BadgedBox(
