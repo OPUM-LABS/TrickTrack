@@ -53,7 +53,7 @@ jobs:
 
       # Builds the release variant so R8 shrinking and the ProGuard/keep rules are checked too.
       - name: Release build (unsigned)
-        run: ./gradlew :app:assembleRelease --stacktrace
+        run: ./gradlew :app:assembleRelease -Ptricktrack.keepMapping=false --stacktrace
 
       - name: Upload test and lint reports
         if: always()

@@ -15,6 +15,7 @@
 local.properties
 *.jks
 *.keystore
+CLAUDE.md
 hs_err_pid*
 replay_pid*
 *.log
@@ -75,3 +76,6 @@ Thumbs.db
 
 # Local Gradle configuration
 /gradle/gradle-daemon-jvm.properties
+
+# R8 mappings of every release build (app/release-mapping.gradle), backed up outside git
+/release-mappings/

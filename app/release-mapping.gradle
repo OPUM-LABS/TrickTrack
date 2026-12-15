@@ -1,0 +1,84 @@
+// Keeps the R8 mapping of every release build (owner's request).
+//
+// A release build shortens class and method names; a crash report from it is readable only with the mapping.txt of
+// that exact build (`retrace` in the Android SDK, or the Play Console). Gradle keeps that file only in app/build, which
+// a clean deletes and the next release build overwrites. This task copies it, gzipped,
+// to release-mappings/ in the project root (git-ignored) after each R8 run of the release build type:
+//   TrickTrack-v1.0.5-code6-20261207-1536-213da7c5.mapping.txt.gz
+// = version name, version code, when R8 wrote it, and the start of its pg_map_id (each build has its own, also two
+// builds of the same version). A mapping already kept (same id) is not copied again. Nothing is ever deleted.
+// To use one: gunzip it, then `retrace mapping.txt stacktrace.txt`, or upload it in the Play Console.
+// Test builds that are never handed out (the project's check runs) pass -Ptricktrack.keepMapping=false to keep nothing.
+
+import java.text.SimpleDateFormat
+import java.util.zip.GZIPOutputStream
+
+abstract class KeepMappingTask extends DefaultTask {
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getMapping()
+
+    @Input
+    abstract Property<String> getVersionName()
+
+    @Input
+    abstract Property<Integer> getVersionCode()
+
+    @Input
+    abstract Property<Boolean> getKeepIt()
+
+    /** Not an output: the file's name comes from the mapping's id, and the task must look every time it runs. */
+    @Internal
+    abstract DirectoryProperty getKeepDir()
+
+    @TaskAction
+    void keep() {
+        if (!keepIt.get()) {
+            logger.lifecycle("Release mapping not kept (tricktrack.keepMapping=false)")
+            return
+        }
+        File src = mapping.get().asFile
+        String id = 'noid'
+        src.withReader('UTF-8') { r ->
+            for (int i = 0; i < 20; i++) {
+                String line = r.readLine()
+                if (line == null || !line.startsWith('#')) break
+                def m = line =~ /^# pg_map_id:\s*([0-9a-f]+)/
+                if (m.find()) { id = m.group(1).take(8); break }
+            }
+        }
+        File dir = keepDir.get().asFile
+        dir.mkdirs()
+        File had = dir.listFiles()?.find { it.name.contains("-${id}.") }
+        if (had != null) {
+            logger.lifecycle("Release mapping already kept: release-mappings/${had.name}")
+            return
+        }
+        String when = new SimpleDateFormat('yyyyMMdd-HHmm').format(new Date(src.lastModified()))
+        File out = new File(dir, "TrickTrack-v${versionName.get()}-code${versionCode.get()}-${when}-${id}.mapping.txt.gz")
+        File part = new File(dir, out.name + '.part')
+        part.withOutputStream { os ->
+            new GZIPOutputStream(os, 1 << 16).withStream { gz -> src.withInputStream { gz << it } }
+        }
+        if (!part.renameTo(out)) throw new GradleException("Could not write ${out}")
+        logger.lifecycle("Release mapping kept: release-mappings/${out.name} (${(out.length() / (1024 * 1024)) as int} MB)")
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType('release')) { variant ->
+        def name = "keep${variant.name.capitalize()}Mapping"
+        // SingleArtifact.OBFUSCATION_MAPPING_FILE; an applied script does not see the Android plugin's classes by name
+        def mappingArtifact = Class.forName('com.android.build.api.artifact.SingleArtifact$OBFUSCATION_MAPPING_FILE',
+            true, variant.class.classLoader).getField('INSTANCE').get(null)
+        def keep = tasks.register(name, KeepMappingTask) {
+            mapping = variant.artifacts.get(mappingArtifact)
+            versionName = variant.outputs.first().versionName
+            versionCode = variant.outputs.first().versionCode
+            keepDir = rootProject.layout.projectDirectory.dir('release-mappings')
+            keepIt = providers.gradleProperty('tricktrack.keepMapping').map { it != 'false' }.orElse(true)
+        }
+        // after every R8 run of this variant (assembleRelease, bundleRelease, Android Studio's signed build)
+        tasks.matching { it.name == "minify${variant.name.capitalize()}WithR8" }.configureEach { finalizedBy keep }
+    }
+}
