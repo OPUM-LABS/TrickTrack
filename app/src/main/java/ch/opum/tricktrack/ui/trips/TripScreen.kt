@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
@@ -76,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import ch.opum.tricktrack.R
+import ch.opum.tricktrack.ui.theme.connectedShape
 import ch.opum.tricktrack.data.Trip
 import ch.opum.tricktrack.ui.AppViewModel
 import ch.opum.tricktrack.ui.TripListViewModel
@@ -507,7 +507,7 @@ fun TripScreen(
                                     val isTripSelected = tripWithVehicle.trip.id in selectedTripIds
                                     TripItem(
                                         tripWithVehicle = tripWithVehicle,
-                                        shape = tripGroupShape(index, group.trips.size),
+                                        shape = connectedShape(index, group.trips.size),
                                         isSelectionMode = isSelectionMode,
                                         isSelected = isTripSelected,
                                         isOdometerMode = isOdometerModeEnabled,

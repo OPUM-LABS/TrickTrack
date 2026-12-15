@@ -396,19 +396,3 @@ fun TripItem(
         }
     }
 }
-
-/**
- * Shape of a trip card inside one day's group: the group reads as one block with
- * large outer corners and small corners between its cards.
- */
-@Composable
-fun tripGroupShape(index: Int, count: Int): Shape {
-    val outer = MaterialTheme.shapes.large.topStart
-    val inner = MaterialTheme.shapes.extraSmall.topStart
-    return RoundedCornerShape(
-        topStart = if (index == 0) outer else inner,
-        topEnd = if (index == 0) outer else inner,
-        bottomStart = if (index == count - 1) outer else inner,
-        bottomEnd = if (index == count - 1) outer else inner
-    )
-}

@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -48,7 +49,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -559,45 +559,70 @@ fun Modifier.clearFocusOnTap(): Modifier {
     }
 }
 
+/** One option of a [ConnectedChoiceRow]. */
+data class ChoiceOption<T>(val value: T, val label: String, val icon: ImageVector? = null)
+
 /**
- * Business / Personal choice as a connected button group: the selected button fills
- * with the accent container and rounds fully.
+ * A single choice between a few options as a connected button group: the selected button
+ * fills with the accent container and rounds fully. Replaces the old segmented button rows.
  */
 @Composable
-fun TripTypeToggle(
-    selectedType: TripType,
-    onSelect: (TripType) -> Unit,
-    modifier: Modifier = Modifier
+fun <T> ConnectedChoiceRow(
+    options: List<ChoiceOption<T>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
-    val options = listOf(
-        Triple(TripType.BUSINESS, Icons.Default.Work, stringResource(R.string.trip_type_business)),
-        Triple(TripType.PERSONAL, Icons.Default.Person, stringResource(R.string.trip_type_personal))
-    )
     Row(
-        modifier = modifier,
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
     ) {
-        options.forEachIndexed { index, (type, icon, label) ->
+        options.forEachIndexed { index, option ->
             ToggleButton(
-                checked = selectedType == type,
-                onCheckedChange = { onSelect(type) },
+                checked = selected == option.value,
+                onCheckedChange = { onSelect(option.value) },
                 modifier = Modifier.weight(1f),
-                shapes = if (index == 0) {
-                    ButtonGroupDefaults.connectedLeadingButtonShapes()
-                } else {
-                    ButtonGroupDefaults.connectedTrailingButtonShapes()
+                enabled = enabled,
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
                 colors = ToggleButtonDefaults.colors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                ),
+                contentPadding = PaddingValues(horizontal = 8.dp)
             ) {
-                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(label, maxLines = 1)
+                option.icon?.let {
+                    Icon(imageVector = it, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
+                Text(option.label, maxLines = 1, modifier = Modifier.basicMarquee())
             }
         }
     }
+}
+
+/** Business / Personal choice as a [ConnectedChoiceRow]. */
+@Composable
+fun TripTypeToggle(
+    selectedType: TripType,
+    onSelect: (TripType) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    ConnectedChoiceRow(
+        options = listOf(
+            ChoiceOption(TripType.BUSINESS, stringResource(R.string.trip_type_business), Icons.Default.Work),
+            ChoiceOption(TripType.PERSONAL, stringResource(R.string.trip_type_personal), Icons.Default.Person)
+        ),
+        selected = selectedType,
+        onSelect = onSelect,
+        modifier = modifier,
+        enabled = enabled
+    )
 }

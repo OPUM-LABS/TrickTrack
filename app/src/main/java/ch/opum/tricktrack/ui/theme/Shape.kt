@@ -2,6 +2,8 @@ package ch.opum.tricktrack.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -15,3 +17,22 @@ val TrickTrackShapes = Shapes(
     large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
+
+/** Corner radius at the outer ends of a connected group (matches `large`). */
+val ConnectedOuterCorner: Dp = 20.dp
+
+/** Corner radius between the items of a connected group (matches `extraSmall`). */
+val ConnectedInnerCorner: Dp = 8.dp
+
+/** Top and bottom corner radius of item [index] in a group of [count] items shown as one connected block. */
+fun connectedCorners(index: Int, count: Int): Pair<Dp, Dp> {
+    val top = if (index <= 0) ConnectedOuterCorner else ConnectedInnerCorner
+    val bottom = if (index >= count - 1) ConnectedOuterCorner else ConnectedInnerCorner
+    return top to bottom
+}
+
+/** Shape of item [index] in a group of [count] items shown as one connected block. */
+fun connectedShape(index: Int, count: Int): Shape {
+    val (top, bottom) = connectedCorners(index, count)
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}

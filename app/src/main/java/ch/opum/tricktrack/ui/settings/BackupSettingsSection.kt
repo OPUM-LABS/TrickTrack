@@ -29,9 +29,6 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -43,7 +40,6 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import ch.opum.tricktrack.R
+import ch.opum.tricktrack.ui.ConnectedChoiceRow
+import ch.opum.tricktrack.ui.ChoiceOption
 import ch.opum.tricktrack.ui.TimePickerDialog
 import ch.opum.tricktrack.ui.components.SettingHelpBox
 import java.net.URLDecoder
@@ -202,28 +200,11 @@ fun BackupSettingsSection(
                     "MONTHLY" to stringResource(R.string.settings_auto_backup_frequency_monthly)
                 )
 
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    frequencyOptions.forEachIndexed { index, (freqKey, label) ->
-                        SegmentedButton(
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = frequencyOptions.size),
-                            onClick = { viewModel.setBackupFrequency(freqKey) },
-                            selected = backupFrequency == freqKey,
-                            colors = SegmentedButtonDefaults.colors(
-                                activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                activeBorderColor = Color.Transparent,
-                                inactiveContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                disabledActiveBorderColor = Color.Transparent,
-                                disabledInactiveBorderColor = Color.Transparent
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                        ) {
-                            Text(label, maxLines = 1, modifier = Modifier.basicMarquee())
-                        }
-                    }
-                }
+                ConnectedChoiceRow(
+                    options = frequencyOptions.map { (key, label) -> ChoiceOption(key, label) },
+                    selected = backupFrequency,
+                    onSelect = { viewModel.setBackupFrequency(it) }
+                )
             }
             if (showSettingsHelp) {
                 SettingHelpBox(helpText = stringResource(R.string.settings_help_auto_backup_frequency))

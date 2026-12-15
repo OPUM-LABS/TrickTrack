@@ -81,9 +81,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -127,6 +124,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.opum.tricktrack.R
+import ch.opum.tricktrack.ui.ConnectedChoiceRow
+import ch.opum.tricktrack.ui.ChoiceOption
+import ch.opum.tricktrack.ui.TripTypeToggle
+import ch.opum.tricktrack.ui.TripType
 import ch.opum.tricktrack.TripApplication
 import ch.opum.tricktrack.data.DaySchedule
 import ch.opum.tricktrack.data.DistanceUnit
@@ -326,6 +327,9 @@ private fun isBatteryOptimizationIgnored(context: Context): Boolean {
 
 @SuppressLint("ShowToast")
 @OptIn(ExperimentalMaterial3Api::class)
+/** Number of fold-out groups on the Settings screen, shown as one connected block. */
+private const val SETTINGS_GROUP_COUNT = 6
+
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -652,9 +656,11 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_appearance_title),
             description = stringResource(R.string.settings_appearance_description),
             icon = Icons.Default.Palette,
-            modifier = Modifier.padding(bottom = 8.dp)
+            index = 0,
+            count = SETTINGS_GROUP_COUNT
         ) {
             Card(
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.small
             ) {
@@ -665,31 +671,11 @@ fun SettingsScreen(
                         stringResource(R.string.settings_theme_dark) to "DARK"
                     )
 
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        themeOptions.forEachIndexed { index, (label, mode) ->
-                            SegmentedButton(
-                                shape = SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = themeOptions.size
-                                ),
-                                onClick = { viewModel.setThemeMode(mode) },
-                                selected = themeMode == mode,
-                                colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    activeBorderColor = Color.Transparent,
-                                    inactiveContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                    disabledActiveBorderColor = Color.Transparent,
-                                    disabledInactiveBorderColor = Color.Transparent
-                                ),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                            ) {
-                                Text(label)
-                            }
-                        }
-                    }
+                    ConnectedChoiceRow(
+                        options = themeOptions.map { (label, mode) -> ChoiceOption(mode, label) },
+                        selected = themeMode,
+                        onSelect = { viewModel.setThemeMode(it) }
+                    )
                     if (showSettingsHelp) {
                         SettingHelpBox(helpText = stringResource(R.string.settings_help_theme))
                     }
@@ -746,31 +732,11 @@ fun SettingsScreen(
                         stringResource(R.string.settings_theme_dark) to "DARK"
                     )
 
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        mapThemeOptions.forEachIndexed { index, (label, mode) ->
-                            SegmentedButton(
-                                shape = SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = mapThemeOptions.size
-                                ),
-                                onClick = { viewModel.setMapTheme(mode) },
-                                selected = mapTheme == mode,
-                                colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    activeBorderColor = Color.Transparent,
-                                    inactiveContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                    disabledActiveBorderColor = Color.Transparent,
-                                    disabledInactiveBorderColor = Color.Transparent
-                                ),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                            ) {
-                                Text(label)
-                            }
-                        }
-                    }
+                    ConnectedChoiceRow(
+                        options = mapThemeOptions.map { (label, mode) -> ChoiceOption(mode, label) },
+                        selected = mapTheme,
+                        onSelect = { viewModel.setMapTheme(it) }
+                    )
                     if (showSettingsHelp) {
                         SettingHelpBox(helpText = stringResource(R.string.settings_help_map_theme))
                     }
@@ -812,10 +778,12 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_tracking_settings_title),
             description = stringResource(R.string.settings_tracking_settings_description),
             icon = Icons.Default.Sensors,
-            modifier = Modifier.padding(bottom = 8.dp)
+            index = 1,
+            count = SETTINGS_GROUP_COUNT
         ) {
             // Tracking Settings
             Card(
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.small
             ) {
@@ -1179,10 +1147,12 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_tracking_defaults_title),
             description = stringResource(R.string.settings_tracking_defaults_description),
             icon = Icons.Default.Tune,
-            modifier = Modifier.padding(bottom = 8.dp)
+            index = 2,
+            count = SETTINGS_GROUP_COUNT
         ) {
             // Trip Defaults
             Card(
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
             ) {
@@ -1239,41 +1209,11 @@ fun SettingsScreen(
                     val tripTypes = listOf(stringResource(R.string.trip_type_business), stringResource(R.string.trip_type_personal))
                     val icons = listOf(Icons.Default.Work, Icons.Default.Person)
 
-                    SingleChoiceSegmentedButtonRow(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        tripTypes.forEachIndexed { index, label ->
-                            SegmentedButton(
-                                shape = SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = tripTypes.size
-                                ),
-                                onClick = { if (!isScheduleEnabled) viewModel.setDefaultTripType(index == 0) },
-                                selected = (index == 0) == defaultIsBusiness,
-                                enabled = !isScheduleEnabled,
-                                colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    activeBorderColor = Color.Transparent,
-                                    inactiveContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                    disabledActiveBorderColor = Color.Transparent,
-                                    disabledInactiveBorderColor = Color.Transparent
-                                ),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                                icon = {
-                                    Icon(
-                                        imageVector = icons[index],
-                                        contentDescription = label,
-                                        modifier = Modifier.size(ButtonDefaults.IconSize)
-                                    )
-                                }
-                            ) {
-                                Text(label)
-                            }
-                        }
-                    }
+                    TripTypeToggle(
+                        selectedType = if (defaultIsBusiness) TripType.BUSINESS else TripType.PERSONAL,
+                        onSelect = { if (!isScheduleEnabled) viewModel.setDefaultTripType(it == TripType.BUSINESS) },
+                        enabled = !isScheduleEnabled
+                    )
                     if (showSettingsHelp) {
                         SettingHelpBox(helpText = stringResource(R.string.settings_help_default_type))
                     }
@@ -1292,38 +1232,20 @@ fun SettingsScreen(
                         DistanceUnit.NAUTICAL_MILES to stringResource(R.string.settings_unit_nautical)
                     )
 
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        unitOptions.forEachIndexed { index, (unit, _) ->
-                            SegmentedButton(
-                                shape = SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = unitOptions.size
-                                ),
-                                onClick = { viewModel.setDistanceUnit(unit) },
-                                selected = distanceUnit == unit,
-                                colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    activeBorderColor = Color.Transparent,
-                                    inactiveContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                    disabledActiveBorderColor = Color.Transparent,
-                                    disabledInactiveBorderColor = Color.Transparent
-                                ),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                            ) {
-                                Text(
-                                    text = when(unit) {
-                                        DistanceUnit.KM -> "km"
-                                        DistanceUnit.MILES -> "mi"
-                                        DistanceUnit.NAUTICAL_MILES -> "NM"
-                                    },
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-                        }
-                    }
+                    ConnectedChoiceRow(
+                        options = unitOptions.map { (unit, _) ->
+                            ChoiceOption(
+                                unit,
+                                when (unit) {
+                                    DistanceUnit.KM -> "km"
+                                    DistanceUnit.MILES -> "mi"
+                                    DistanceUnit.NAUTICAL_MILES -> "NM"
+                                }
+                            )
+                        },
+                        selected = distanceUnit,
+                        onSelect = { viewModel.setDistanceUnit(it) }
+                    )
                     if (showSettingsHelp) {
                         SettingHelpBox(helpText = stringResource(R.string.settings_help_distance_unit))
                     }
@@ -1469,9 +1391,11 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_backup_restore_title),
             description = stringResource(R.string.settings_backup_restore_description),
             icon = Icons.Default.Backup,
-            modifier = Modifier.padding(bottom = 8.dp)
+            index = 3,
+            count = SETTINGS_GROUP_COUNT
         ) {
             Card(
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.small
             ) {
@@ -1562,10 +1486,12 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_advanced_settings_title),
             description = stringResource(R.string.settings_advanced_settings_description),
             icon = Icons.Default.Build,
-            modifier = Modifier.padding(bottom = 8.dp)
+            index = 4,
+            count = SETTINGS_GROUP_COUNT
         ) {
             // New Card for Server Settings
             Card(
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { showServerSettingsDialog = true },
@@ -1596,9 +1522,11 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_diagnostics_title),
             description = stringResource(R.string.settings_diagnostics_description),
             icon = Icons.Default.HealthAndSafety,
-            modifier = Modifier.padding(bottom = 8.dp)
+            index = 5,
+            count = SETTINGS_GROUP_COUNT
         ) {
             Card(
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { showPermissionSheet = true },
@@ -1632,6 +1560,7 @@ fun SettingsScreen(
             HorizontalDivider()
 
             Card(
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { showLastMovementSheet = true },
@@ -1660,6 +1589,7 @@ fun SettingsScreen(
             HorizontalDivider()
 
             Card(
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onShowLogsDialog() },
@@ -1681,6 +1611,7 @@ fun SettingsScreen(
             HorizontalDivider()
 
             Card(
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
@@ -1994,41 +1925,11 @@ fun ScheduleBottomSheet(
                     Triple(ScheduleTypeTarget.PERSONAL, stringResource(R.string.trip_type_personal), Icons.Default.Person)
                 )
 
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    targets.forEachIndexed { index, (target, label, icon) ->
-                        SegmentedButton(
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = targets.size),
-                            onClick = { insideTarget = target },
-                            selected = insideTarget == target,
-                            colors = SegmentedButtonDefaults.colors(
-                                activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                activeBorderColor = Color.Transparent,
-                                inactiveContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                disabledActiveBorderColor = Color.Transparent,
-                                disabledInactiveBorderColor = Color.Transparent
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                            icon = {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = label,
-                                    modifier = Modifier
-                                        .padding(start = 4.dp)
-                                        .size(ButtonDefaults.IconSize)
-                                )
-                            }
-                        ) {
-                            Text(
-                                text = label,
-                                maxLines = 1,
-                                modifier = Modifier.basicMarquee()
-                            )
-                        }
-                    }
-                }
+                ConnectedChoiceRow(
+                    options = targets.map { (target, label, icon) -> ChoiceOption(target, label, icon) },
+                    selected = insideTarget,
+                    onSelect = { insideTarget = it }
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -2052,41 +1953,11 @@ fun ScheduleBottomSheet(
                     Triple(ScheduleTypeTarget.PERSONAL, stringResource(R.string.trip_type_personal), Icons.Default.Person)
                 )
 
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    targets.forEachIndexed { index, (target, label, icon) ->
-                        SegmentedButton(
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = targets.size),
-                            onClick = { outsideTarget = target },
-                            selected = outsideTarget == target,
-                            colors = SegmentedButtonDefaults.colors(
-                                activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                activeBorderColor = Color.Transparent,
-                                inactiveContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                disabledActiveBorderColor = Color.Transparent,
-                                disabledInactiveBorderColor = Color.Transparent
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                            icon = {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = label,
-                                    modifier = Modifier
-                                        .padding(start = 4.dp)
-                                        .size(ButtonDefaults.IconSize)
-                                )
-                            }
-                        ) {
-                            Text(
-                                text = label,
-                                maxLines = 1,
-                                modifier = Modifier.basicMarquee()
-                            )
-                        }
-                    }
-                }
+                ConnectedChoiceRow(
+                    options = targets.map { (target, label, icon) -> ChoiceOption(target, label, icon) },
+                    selected = outsideTarget,
+                    onSelect = { outsideTarget = it }
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
