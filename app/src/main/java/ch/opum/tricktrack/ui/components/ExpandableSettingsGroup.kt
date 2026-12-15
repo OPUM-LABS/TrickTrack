@@ -1,6 +1,7 @@
 
 package ch.opum.tricktrack.ui.components
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -49,7 +50,7 @@ fun ExpandableSettingsGroup(
     iconTint: Color = MaterialTheme.colorScheme.primary,
     content: @Composable () -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(value = false) }
+    var expanded by rememberSaveable { mutableStateOf(value = false) }
     val rotationAngle by animateFloatAsState(targetValue = if (expanded) 180f else 0f)
 
     Card(

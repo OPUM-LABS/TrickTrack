@@ -1,5 +1,7 @@
 package ch.opum.tricktrack.ui.place
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -57,7 +59,6 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -104,14 +105,10 @@ fun PlacesListScreen(
     val context = LocalContext.current
     val application = context.applicationContext as TripApplication
     val viewModel: FavouritesViewModel = viewModel(
-        factory = ViewModelFactory(
-            application,
-            application.repository,
-            application.userPreferencesRepository
-        )
+        factory = ViewModelFactory(application)
     )
 
-    val selectedTabIndex by viewModel.selectedTabIndex.collectAsState()
+    val selectedTabIndex by viewModel.selectedTabIndex.collectAsStateWithLifecycle()
     val tabTitles = listOf(
         stringResource(R.string.favourites_tab_places),
         stringResource(R.string.favourites_tab_drivers),
@@ -129,11 +126,11 @@ fun PlacesListScreen(
     val addCompanyTitle = stringResource(R.string.favourites_add_company_title)
     val addVehicleTitle = stringResource(R.string.favourites_add_vehicle_title)
 
-    var showAddDialog by remember { mutableStateOf(value = false) }
-    var showEditDialog by remember { mutableStateOf(false) }
+    var showAddDialog by rememberSaveable { mutableStateOf(value = false) }
+    var showEditDialog by rememberSaveable { mutableStateOf(false) }
     var itemToEdit by remember { mutableStateOf<SimpleItem?>(null) }
     var placeToEdit by remember { mutableStateOf<SavedPlace?>(null) }
-    var dialogTitle by remember { mutableStateOf("") }
+    var dialogTitle by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(addTrigger) {
         if (addTrigger > 0) {
@@ -196,9 +193,10 @@ fun PlacesListScreen(
             )
         }
 
-                if (showEditDialog && (itemToEdit != null)) {
+        val editItem = itemToEdit
+        if (showEditDialog && editItem != null) {
             EditSimpleItemBottomSheet(
-                item = itemToEdit!!,
+                item = editItem,
                 title = stringResource(R.string.favourites_edit_item),
                 onDismiss = {
                     showEditDialog = false
@@ -215,9 +213,9 @@ fun PlacesListScreen(
                 },
                 onDelete = {
                      when (selectedTabIndex) {
-                        1 -> viewModel.deleteDriver(viewModel.driversList.value.first{it.id == itemToEdit!!.id})
-                        2 -> viewModel.deleteCompany(viewModel.companiesList.value.first{it.id == itemToEdit!!.id})
-                        3 -> viewModel.deleteVehicle(viewModel.vehiclesList.value.first{it.id == itemToEdit!!.id})
+                        1 -> viewModel.deleteDriver(viewModel.driversList.value.first{it.id == editItem.id})
+                        2 -> viewModel.deleteCompany(viewModel.companiesList.value.first{it.id == editItem.id})
+                        3 -> viewModel.deleteVehicle(viewModel.vehiclesList.value.first{it.id == editItem.id})
                     }
                     showEditDialog = false
                     itemToEdit = null
@@ -227,20 +225,21 @@ fun PlacesListScreen(
             )
         }
 
-        if ((showEditDialog) && (placeToEdit != null)) {
+        val editPlace = placeToEdit
+        if (showEditDialog && editPlace != null) {
             AddEditPlaceDialog(
-                place = placeToEdit,
+                place = editPlace,
                 onDismiss = {
                     showEditDialog = false
                     placeToEdit = null
                 },
                 onSave = { name, address, lat, lon ->
-                    viewModel.updatePlace(placeToEdit!!, name, address, lat, lon)
+                    viewModel.updatePlace(editPlace, name, address, lat, lon)
                     showEditDialog = false
                     placeToEdit = null
                 },
                 onDelete = {
-                    viewModel.deletePlace(placeToEdit!!)
+                    viewModel.deletePlace(editPlace)
                     showEditDialog = false
                     placeToEdit = null
                 },
@@ -261,7 +260,7 @@ fun PlacesListScreen(
         ) { targetTabIndex ->
             when (targetTabIndex) {
                 0 -> {
-                    val groupedPlaces by viewModel.groupedPlaces.collectAsState()
+                    val groupedPlaces by viewModel.groupedPlaces.collectAsStateWithLifecycle()
                     SavedPlaceList(
                         groupedFavorites = groupedPlaces,
                         onEditPlace = { place ->
@@ -271,8 +270,8 @@ fun PlacesListScreen(
                     )
                 }
                 1 -> {
-                    val groupedDrivers by viewModel.groupedDrivers.collectAsState()
-                    val selectedId by viewModel.selectedDriverId.collectAsState()
+                    val groupedDrivers by viewModel.groupedDrivers.collectAsStateWithLifecycle()
+                    val selectedId by viewModel.selectedDriverId.collectAsStateWithLifecycle()
                     GenericGroupedList(
                         groupedItems = groupedDrivers.mapValues { entry -> entry.value.map { SimpleItem(it.id, it.name) } },
                         onEdit = { item ->
@@ -287,8 +286,8 @@ fun PlacesListScreen(
                     )
                 }
                 2 -> {
-                    val groupedCompanies by viewModel.groupedCompanies.collectAsState()
-                    val selectedId by viewModel.selectedCompanyId.collectAsState()
+                    val groupedCompanies by viewModel.groupedCompanies.collectAsStateWithLifecycle()
+                    val selectedId by viewModel.selectedCompanyId.collectAsStateWithLifecycle()
                     GenericGroupedList(
                         groupedItems = groupedCompanies.mapValues { entry -> entry.value.map { SimpleItem(it.id, it.name) } },
                         onEdit = { item ->
@@ -303,8 +302,8 @@ fun PlacesListScreen(
                     )
                 }
                 3 -> {
-                    val groupedVehicles by viewModel.groupedVehicles.collectAsState()
-                    val selectedId by viewModel.selectedVehicleId.collectAsState()
+                    val groupedVehicles by viewModel.groupedVehicles.collectAsStateWithLifecycle()
+                    val selectedId by viewModel.selectedVehicleId.collectAsStateWithLifecycle()
                     GenericGroupedList(
                         groupedItems = groupedVehicles.mapValues { entry -> entry.value.map { SimpleItem(it.id, it.licensePlate, it.carModel, it.brand, it.currentOdometer) } },
                         onEdit = { item ->
@@ -330,9 +329,9 @@ fun BrandSelectionField(
     onBrandSelected: (String) -> Unit,
     initialBrand: String? = null
 ) {
-    val brandQuery by viewModel.brandQuery.collectAsState()
-    val filteredBrands by viewModel.filteredBrands.collectAsState()
-    var expanded by remember { mutableStateOf(false) }
+    val brandQuery by viewModel.brandQuery.collectAsStateWithLifecycle()
+    val filteredBrands by viewModel.filteredBrands.collectAsStateWithLifecycle()
+    var expanded by rememberSaveable { mutableStateOf(false) }
     val localContext = LocalContext.current
 
     LaunchedEffect(initialBrand) {
@@ -453,12 +452,12 @@ fun AddSimpleItemBottomSheet(
     isVehicle: Boolean,
     viewModel: FavouritesViewModel? = null
 ) {
-    var text by remember { mutableStateOf("") }
-    var subtitle by remember { mutableStateOf("") }
-    var brand by remember { mutableStateOf("") }
-    var odometer by remember { mutableStateOf("") }
+    var text by rememberSaveable { mutableStateOf("") }
+    var subtitle by rememberSaveable { mutableStateOf("") }
+    var brand by rememberSaveable { mutableStateOf("") }
+    var odometer by rememberSaveable { mutableStateOf("") }
 
-    val distanceUnit by viewModel?.distanceUnit?.collectAsState() ?: remember { mutableStateOf(ch.opum.tricktrack.data.DistanceUnit.KM) }
+    val distanceUnit by viewModel?.distanceUnit?.collectAsStateWithLifecycle() ?: rememberSaveable { mutableStateOf(ch.opum.tricktrack.data.DistanceUnit.KM) }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -595,7 +594,7 @@ fun EditSimpleItemBottomSheet(
     var brand by remember { mutableStateOf(item.brand ?: "") }
     var odometer by remember(item) { mutableStateOf(if (item.odometer > 0) item.odometer.toLong().toString() else "") }
 
-    val distanceUnit by viewModel?.distanceUnit?.collectAsState() ?: remember { mutableStateOf(ch.opum.tricktrack.data.DistanceUnit.KM) }
+    val distanceUnit by viewModel?.distanceUnit?.collectAsStateWithLifecycle() ?: rememberSaveable { mutableStateOf(ch.opum.tricktrack.data.DistanceUnit.KM) }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -737,7 +736,7 @@ fun GenericGroupedList(
 ) {
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
-    val distanceUnit by viewModel?.distanceUnit?.collectAsState() ?: remember { mutableStateOf(ch.opum.tricktrack.data.DistanceUnit.KM) }
+    val distanceUnit by viewModel?.distanceUnit?.collectAsStateWithLifecycle() ?: rememberSaveable { mutableStateOf(ch.opum.tricktrack.data.DistanceUnit.KM) }
 
     val groupIndexes = groupedItems.mapValues { entry ->
         var index = 0

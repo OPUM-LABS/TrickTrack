@@ -136,11 +136,14 @@ fun TripMapView(
         return lat != null && lon != null && (abs(lat) > 0.001 || abs(lon) > 0.001)
     }
 
+    fun validPoint(lat: Double?, lon: Double?): GeoPoint? =
+        if (lat != null && lon != null && isValidCoord(lat, lon)) GeoPoint(lat, lon) else null
+
     var resolvedStart by remember(startLat, startLon, startAddress) {
-        mutableStateOf(if (isValidCoord(startLat, startLon)) GeoPoint(startLat!!, startLon!!) else null)
+        mutableStateOf(validPoint(startLat, startLon))
     }
     var resolvedEnd by remember(endLat, endLon, endAddress) {
-        mutableStateOf(if (isValidCoord(endLat, endLon)) GeoPoint(endLat!!, endLon!!) else null)
+        mutableStateOf(validPoint(endLat, endLon))
     }
 
     var osrmPoints by remember(startLat, startLon, endLat, endLon, routePolyline) { mutableStateOf<List<GeoPoint>?>(null) }
@@ -259,8 +262,9 @@ fun TripMapView(
                     }
 
                     // Priority 2: Fetched OSRM road geometry
-                    if (linePoints.isEmpty() && !osrmPoints.isNullOrEmpty()) {
-                        linePoints.addAll(osrmPoints!!)
+                    val fetchedPoints = osrmPoints
+                    if (linePoints.isEmpty() && !fetchedPoints.isNullOrEmpty()) {
+                        linePoints.addAll(fetchedPoints)
                     }
 
                     // Priority 3: Fallback straight line between start and end

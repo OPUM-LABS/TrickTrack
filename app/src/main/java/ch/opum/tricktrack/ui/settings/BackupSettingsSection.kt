@@ -1,5 +1,7 @@
 package ch.opum.tricktrack.ui.settings
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,7 +42,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,19 +63,19 @@ import java.util.Calendar
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BackupSettingsSection(
-    viewModel: SettingsViewModel,
+    viewModel: BackupViewModel,
     showSettingsHelp: Boolean = false
 ) {
-    val autoBackupEnabled by viewModel.autoBackupEnabled.collectAsState(initial = false)
-    val backupFrequency by viewModel.backupFrequency.collectAsState(initial = "DAILY")
-    val backupDayOfWeek by viewModel.backupDayOfWeek.collectAsState(initial = Calendar.MONDAY)
-    val backupDayOfMonth by viewModel.backupDayOfMonth.collectAsState(initial = 1)
-    val backupFolderUri by viewModel.backupFolderUri.collectAsState(initial = null)
-    val backupTimeHour by viewModel.backupTimeHour.collectAsState(initial = 2)
-    val backupTimeMinute by viewModel.backupTimeMinute.collectAsState(initial = 0)
+    val autoBackupEnabled by viewModel.autoBackupEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val backupFrequency by viewModel.backupFrequency.collectAsStateWithLifecycle(initialValue = "DAILY")
+    val backupDayOfWeek by viewModel.backupDayOfWeek.collectAsStateWithLifecycle(initialValue = Calendar.MONDAY)
+    val backupDayOfMonth by viewModel.backupDayOfMonth.collectAsStateWithLifecycle(initialValue = 1)
+    val backupFolderUri by viewModel.backupFolderUri.collectAsStateWithLifecycle(initialValue = null)
+    val backupTimeHour by viewModel.backupTimeHour.collectAsStateWithLifecycle(initialValue = 2)
+    val backupTimeMinute by viewModel.backupTimeMinute.collectAsStateWithLifecycle(initialValue = 0)
 
-    var dayOfWeekExpanded by remember { mutableStateOf(false) }
-    var showTimePicker by remember { mutableStateOf(false) }
+    var dayOfWeekExpanded by rememberSaveable { mutableStateOf(false) }
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree(),

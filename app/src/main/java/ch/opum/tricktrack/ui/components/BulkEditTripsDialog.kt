@@ -1,5 +1,7 @@
 package ch.opum.tricktrack.ui.components
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -103,18 +105,18 @@ fun BulkEditTripsDialog(
         if (descriptions.size == 1) descriptions.first() else null
     }
 
-    var updateType by remember { mutableStateOf(false) }
-    var selectedType by remember { mutableStateOf(unanimousType ?: "Business") }
+    var updateType by rememberSaveable { mutableStateOf(false) }
+    var selectedType by rememberSaveable { mutableStateOf(unanimousType ?: "Business") }
 
-    var updateVehicle by remember { mutableStateOf(false) }
+    var updateVehicle by rememberSaveable { mutableStateOf(false) }
     var selectedVehicle by remember {
         mutableStateOf(
             unanimousVehicleId?.let { id -> allVehicles.find { it.id == id } }
         )
     }
-    var vehicleExpanded by remember { mutableStateOf(false) }
+    var vehicleExpanded by rememberSaveable { mutableStateOf(false) }
 
-    var updateDescription by remember { mutableStateOf(false) }
+    var updateDescription by rememberSaveable { mutableStateOf(false) }
     var description by remember { mutableStateOf(unanimousDescription ?: "") }
 
     val hasChanges = updateType || updateVehicle || updateDescription
@@ -149,7 +151,7 @@ fun BulkEditTripsDialog(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = stringResource(R.string.bulk_edit_trips_count, selectedTrips.size),
+                        text = pluralStringResource(R.plurals.bulk_edit_trips_count, selectedTrips.size, selectedTrips.size),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

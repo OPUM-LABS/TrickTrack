@@ -1,33 +1,41 @@
 package ch.opum.tricktrack.data
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.core.content.edit
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
-class AppPreferences(context: Context) {
-
-    private val sharedPreferences: SharedPreferences =
-        context.getSharedPreferences("tricktrack_prefs", Context.MODE_PRIVATE)
+/**
+ * The OSRM and Photon server URLs. They live in the app's DataStore; older versions kept them in the
+ * SharedPreferences file [LEGACY_FILE], which DataStore moves over once (see [Context.dataStore]).
+ */
+class AppPreferences(private val context: Context) {
 
     companion object {
-        const val DEFAULT_OSRM_URL = "https://router.project-osrm.org/route/v1/driving" // Changed to HTTPS
+        const val DEFAULT_OSRM_URL = "https://router.project-osrm.org/route/v1/driving"
         const val DEFAULT_PHOTON_URL = "https://photon.komoot.io/api"
+
+        /** The SharedPreferences file and keys of versions before 2.8. */
+        const val LEGACY_FILE = "tricktrack_prefs"
+        val LEGACY_KEYS = setOf("osrm_url", "photon_url")
+
+        private val OSRM_URL = stringPreferencesKey("osrm_url")
+        private val PHOTON_URL = stringPreferencesKey("photon_url")
     }
 
-    fun getOsrmUrl(): String {
-        return sharedPreferences.getString("osrm_url", DEFAULT_OSRM_URL) ?: DEFAULT_OSRM_URL
-    }
+    val osrmUrl: Flow<String> = context.dataStore.data.map { it[OSRM_URL] ?: DEFAULT_OSRM_URL }
+    val photonUrl: Flow<String> = context.dataStore.data.map { it[PHOTON_URL] ?: DEFAULT_PHOTON_URL }
 
-    fun setOsrmUrl(url: String) {
-        sharedPreferences.edit { putString("osrm_url", url) }
-    }
+    suspend fun getOsrmUrl(): String = osrmUrl.first()
 
-    fun getPhotonUrl(): String {
-        return sharedPreferences.getString("photon_url", DEFAULT_PHOTON_URL) ?: DEFAULT_PHOTON_URL
-    }
+    suspend fun getPhotonUrl(): String = photonUrl.first()
 
-    fun setPhotonUrl(url: String) {
-        sharedPreferences.edit { putString("photon_url", url) }
+    suspend fun setServerUrls(osrmUrl: String, photonUrl: String) {
+        context.dataStore.edit {
+            it[OSRM_URL] = osrmUrl
+            it[PHOTON_URL] = photonUrl
+        }
     }
-
 }

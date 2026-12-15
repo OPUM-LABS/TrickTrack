@@ -203,8 +203,9 @@ class PdfGenerator {
     private fun startNewPage(isDryRun: Boolean = false) {
         finishPage(isDryRun = isDryRun)
         val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, document.pages.size + 1).create()
-        currentPage = document.startPage(pageInfo)
-        canvas = currentPage!!.canvas
+        val page = document.startPage(pageInfo)
+        currentPage = page
+        canvas = page.canvas
         currentY = margin
         drawPageHeader()
     }

@@ -1,5 +1,6 @@
 package ch.opum.tricktrack.ui.components
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -88,7 +89,7 @@ fun MergeTripsDialog(
             .distinct()
             .joinToString(" • ")
     }
-    var notesText by remember { mutableStateOf(initialNotes) }
+    var notesText by rememberSaveable { mutableStateOf(initialNotes) }
 
     // Distance calculation
     val totalDistanceKm = remember(sorted, isOdometerMode) {

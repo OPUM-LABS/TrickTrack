@@ -1,6 +1,7 @@
 package ch.opum.tricktrack
 
 import ch.opum.tricktrack.data.Trip
+import ch.opum.tricktrack.domain.TripRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -16,21 +17,9 @@ class BulkEditTripsTest {
         updateVehicle: Boolean = false,
         targetDescription: String? = null,
         updateDescription: Boolean = false
-    ): List<Trip> {
-        return trips.map { trip ->
-            var updated = trip
-            if (updateType && targetType != null) {
-                updated = updated.copy(type = targetType)
-            }
-            if (updateVehicle) {
-                updated = updated.copy(vehicleId = targetVehicleId)
-            }
-            if (updateDescription) {
-                updated = updated.copy(description = targetDescription?.takeIf { it.isNotBlank() })
-            }
-            updated
-        }
-    }
+    ): List<Trip> = TripRules.bulkEdit(
+        trips, targetType, updateType, targetVehicleId, updateVehicle, targetDescription, updateDescription
+    )
 
     private fun sampleTrip(id: Long, type: String, vehicleId: Int?, description: String?): Trip {
         return Trip(

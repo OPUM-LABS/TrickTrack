@@ -195,7 +195,6 @@
     <!-- Review Screen -->
     <string name="review_discard_button">Scarta</string>
     <string name="review_no_trips">Nessun viaggio da revisionare!</string>
-    <string name="review_trip_count_and_distance">%1$d viaggi • %2$s</string>
     <string name="review_approve_trip">Approva viaggio</string>
     <string name="review_note_placeholder">Nota…</string>
 
@@ -245,9 +244,7 @@
     <string name="calculate_address_not_found">Impossibile trovare le coordinate per gli indirizzi inseriti.</string>
     <string name="calculate_routing_failed">Impossibile calcolare il percorso stradale tra queste posizioni.</string>
     <string name="delete_filtered_trips_title">Eliminare i viaggi filtrati?</string>
-    <string name="delete_filtered_trips_confirmation">Sei sicuro di voler eliminare tutti i %1$d viaggi che corrispondono al filtro corrente? Questa azione non può essere annullata.</string>
     <string name="delete_selected_trips_title">Eliminare i viaggi selezionati?</string>
-    <string name="delete_selected_trips_confirmation">Sei sicuro di voler eliminare i %1$d viaggi selezionati? Questa azione non può essere annullata.</string>
     <string name="action_merge_trips">Unisci viaggi</string>
     <string name="merge_trips_title">Unisci viaggi</string>
     <string name="merge_trips_summary_distance">Distanza totale</string>
@@ -259,7 +256,6 @@
     <string name="action_cancel_selection">Annulla selezione</string>
     <string name="action_bulk_edit_trips">Modifica viaggi</string>
     <string name="bulk_edit_trips_title">Modifica viaggi selezionati</string>
-    <string name="bulk_edit_trips_count">%1$d viaggi selezionati</string>
     <string name="bulk_edit_change_type">Aggiorna tipo</string>
     <string name="bulk_edit_change_vehicle">Aggiorna veicolo</string>
     <string name="bulk_edit_change_description">Aggiorna descrizione</string>
@@ -269,7 +265,6 @@
     <string name="action_edit_interrupted_destination">Modifica destinazione</string>
     <string name="action_accept_all_trips">Accetta tutti</string>
     <string name="accept_all_trips_title">Accetta tutti i viaggi</string>
-    <string name="accept_all_trips_confirmation">Vuoi davvero accettare tutti i %1$d viaggi?</string>
 
     <!-- Trip Summary Dialog -->
 
@@ -278,11 +273,8 @@
     <string name="remove_filter_cd">Rimuovi filtro</string>
     <string name="from_date_label">Da: %s</string>
     <string name="to_date_label">A: %s</string>
-    <string name="trip_count_and_distance_label">%1$d viaggi • %2$s</string>
     <string name="description_cd">Descrizione</string>
     <string name="total_distance_overline">DISTANZA TOTALE</string>
-    <string name="trips_count_label">%d viaggi</string>
-    <string name="trips_count_with_expenses">%1$d viaggi • %2$.2f %3$s</string>
     <string name="scroll_to_top">Torna su</string>
     <string name="action_view_map">Mappa</string>
     <string name="trip_map_title">Percorso del viaggio</string>
@@ -292,9 +284,7 @@
     <!-- Redesigned Export Dialog -->
     <string name="export_scope_title">Ambito dei viaggi</string>
     <string name="export_scope_filtered_title">Viaggi filtrati</string>
-    <string name="export_scope_filtered_count">%1$d su %2$d viaggi</string>
     <string name="export_scope_all_title">Tutti i viaggi</string>
-    <string name="export_scope_all_count">%d viaggi</string>
     <string name="export_format_title">Formato di esportazione</string>
     <string name="export_format_pdf">Registro PDF</string>
     <string name="export_format_pdf_sub">Report PDF ufficiale con riepilogo</string>
@@ -423,8 +413,6 @@
     <string name="settings_schedule_no_active_days">Nessun giorno attivo</string>
     <string name="settings_schedule_daily">Giornaliero, %s</string>
     <string name="settings_schedule_mon_fri">Lun–Ven, %s</string>
-    <string name="settings_schedule_days_count">%1$d giorni, %2$s</string>
-    <string name="settings_schedule_days_active">%d giorni attivi</string>
 
     <!-- In-Section Help & Guidance -->
 
@@ -475,4 +463,66 @@
     <string name="settings_winter_mode_title">Modalità inverno</string>
     <string name="settings_winter_mode_description">Lascia nevicare dolcemente sul tuo diario</string>
     <string name="hint_toggle_inline_help">attiva/disattiva aiuto</string>
+
+    <!-- Counts: "one" and "other" (French and Italian also "many") -->
+    <plurals name="review_trip_count_and_distance">
+        <item quantity="one">%1$d viaggio • %2$s</item>
+        <item quantity="many">%1$d viaggi • %2$s</item>
+        <item quantity="other">%1$d viaggi • %2$s</item>
+    </plurals>
+    <plurals name="trip_count_and_distance_label">
+        <item quantity="one">%1$d viaggio • %2$s</item>
+        <item quantity="many">%1$d viaggi • %2$s</item>
+        <item quantity="other">%1$d viaggi • %2$s</item>
+    </plurals>
+    <plurals name="trips_count_label">
+        <item quantity="one">%d viaggio</item>
+        <item quantity="many">%d viaggi</item>
+        <item quantity="other">%d viaggi</item>
+    </plurals>
+    <plurals name="trips_count_with_expenses">
+        <item quantity="one">%1$d viaggio • %2$.2f %3$s</item>
+        <item quantity="many">%1$d viaggi • %2$.2f %3$s</item>
+        <item quantity="other">%1$d viaggi • %2$.2f %3$s</item>
+    </plurals>
+    <plurals name="export_scope_filtered_count">
+        <item quantity="one">%1$d su %2$d viaggio</item>
+        <item quantity="many">%1$d su %2$d viaggi</item>
+        <item quantity="other">%1$d su %2$d viaggi</item>
+    </plurals>
+    <plurals name="export_scope_all_count">
+        <item quantity="one">%d viaggio</item>
+        <item quantity="many">%d viaggi</item>
+        <item quantity="other">%d viaggi</item>
+    </plurals>
+    <plurals name="delete_filtered_trips_confirmation">
+        <item quantity="one">Sei sicuro di voler eliminare %1$d viaggio che corrisponde al filtro corrente? Questa azione non può essere annullata.</item>
+        <item quantity="many">Sei sicuro di voler eliminare tutti i %1$d viaggi che corrispondono al filtro corrente? Questa azione non può essere annullata.</item>
+        <item quantity="other">Sei sicuro di voler eliminare tutti i %1$d viaggi che corrispondono al filtro corrente? Questa azione non può essere annullata.</item>
+    </plurals>
+    <plurals name="delete_selected_trips_confirmation">
+        <item quantity="one">Sei sicuro di voler eliminare %1$d viaggio selezionato? Questa azione non può essere annullata.</item>
+        <item quantity="many">Sei sicuro di voler eliminare i %1$d viaggi selezionati? Questa azione non può essere annullata.</item>
+        <item quantity="other">Sei sicuro di voler eliminare i %1$d viaggi selezionati? Questa azione non può essere annullata.</item>
+    </plurals>
+    <plurals name="accept_all_trips_confirmation">
+        <item quantity="one">Vuoi davvero accettare %1$d viaggio?</item>
+        <item quantity="many">Vuoi davvero accettare tutti i %1$d viaggi?</item>
+        <item quantity="other">Vuoi davvero accettare tutti i %1$d viaggi?</item>
+    </plurals>
+    <plurals name="bulk_edit_trips_count">
+        <item quantity="one">%1$d viaggio selezionato</item>
+        <item quantity="many">%1$d viaggi selezionati</item>
+        <item quantity="other">%1$d viaggi selezionati</item>
+    </plurals>
+    <plurals name="settings_schedule_days_count">
+        <item quantity="one">%1$d giorno, %2$s</item>
+        <item quantity="many">%1$d giorni, %2$s</item>
+        <item quantity="other">%1$d giorni, %2$s</item>
+    </plurals>
+    <plurals name="settings_schedule_days_active">
+        <item quantity="one">%d giorno attivo</item>
+        <item quantity="many">%d giorni attivi</item>
+        <item quantity="other">%d giorni attivi</item>
+    </plurals>
 </resources>

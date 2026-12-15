@@ -42,7 +42,7 @@ class PhotonGeocoder(context: Context) {
         .build()
 
     /** Places near the coordinates, nearest first. */
-    fun reverse(lat: Double, lon: Double): List<PhotonPlace> {
+    suspend fun reverse(lat: Double, lon: Double): List<PhotonPlace> {
         val url = reverseBaseUrl().newBuilder()
             .addQueryParameter("lat", lat.toString())
             .addQueryParameter("lon", lon.toString())
@@ -56,7 +56,7 @@ class PhotonGeocoder(context: Context) {
      * Places matching a free-text query. With a bias point, results near it rank higher and are
      * limited to a box of ±[boxDegrees] around it (the same box the Android Geocoder call used).
      */
-    fun search(query: String, limit: Int, biasLat: Double? = null, biasLon: Double? = null, boxDegrees: Double = 2.0): List<PhotonPlace> {
+    suspend fun search(query: String, limit: Int, biasLat: Double? = null, biasLon: Double? = null, boxDegrees: Double = 2.0): List<PhotonPlace> {
         val builder = searchBaseUrl().newBuilder()
             .addQueryParameter("q", query)
             .addQueryParameter("limit", limit.toString())
@@ -83,11 +83,11 @@ class PhotonGeocoder(context: Context) {
     }
 
     // The configured URL is the search endpoint, e.g. https://photon.komoot.io/api
-    private fun searchBaseUrl(): HttpUrl =
+    private suspend fun searchBaseUrl(): HttpUrl =
         prefs.getPhotonUrl().trim().removeSuffix("/").toHttpUrl()
 
     // Photon serves reverse lookups next to the search endpoint: .../api -> .../reverse
-    private fun reverseBaseUrl(): HttpUrl {
+    private suspend fun reverseBaseUrl(): HttpUrl {
         val base = prefs.getPhotonUrl().trim().removeSuffix("/")
         val reverse = if (base.endsWith("/api")) base.removeSuffix("/api") + "/reverse" else "$base/reverse"
         return reverse.toHttpUrl()

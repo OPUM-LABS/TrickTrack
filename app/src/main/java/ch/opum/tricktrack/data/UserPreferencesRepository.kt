@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -27,7 +28,13 @@ enum class DistanceUnit {
 }
 
 // At the top level of your file, declare the DataStore
-val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
+val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "user_preferences",
+    // Moves the server URLs out of the old SharedPreferences file once; the old file is deleted when empty.
+    produceMigrations = { context ->
+        listOf(SharedPreferencesMigration(context, AppPreferences.LEGACY_FILE, AppPreferences.LEGACY_KEYS))
+    }
+)
 
 class UserPreferencesRepository(private val context: Context) {
 

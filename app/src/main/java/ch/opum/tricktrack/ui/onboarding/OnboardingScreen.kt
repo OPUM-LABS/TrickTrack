@@ -1,5 +1,7 @@
 package ch.opum.tricktrack.ui.onboarding
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.annotation.SuppressLint
 import android.Manifest
 import android.content.Context
@@ -52,7 +54,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import ch.opum.tricktrack.R
 import ch.opum.tricktrack.data.CarBrandHelper
 import ch.opum.tricktrack.ui.ClearableTextField
-import ch.opum.tricktrack.ui.TripsViewModel
+import ch.opum.tricktrack.ui.settings.SettingsViewModel
 import ch.opum.tricktrack.ui.clearFocusOnTap
 import ch.opum.tricktrack.ui.place.FavouritesViewModel
 
@@ -66,7 +68,7 @@ enum class OnboardingStep {
 @Composable
 fun OnboardingScreen(
     onFinish: () -> Unit,
-    tripsViewModel: TripsViewModel,
+    settingsViewModel: SettingsViewModel,
     favouritesViewModel: FavouritesViewModel
 ) {
     var currentStep by remember { mutableStateOf(OnboardingStep.WELCOME) }
@@ -145,7 +147,7 @@ fun OnboardingScreen(
                     OnboardingStep.TRACKING_PREFERENCE -> TrackingPreferenceStep(
                         onFinish = onFinish,
                         onBack = onBack,
-                        tripsViewModel = tripsViewModel
+                        settingsViewModel = settingsViewModel
                     )
                 }
             }
@@ -263,11 +265,11 @@ fun PermissionsStep(
     val scrollState = rememberScrollState()
     val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
 
-    var isLocationGranted by remember { mutableStateOf(false) }
-    var isBackgroundGranted by remember { mutableStateOf(false) }
-    var isBatteryGranted by remember { mutableStateOf(false) }
-    var isNotificationsGranted by remember { mutableStateOf(false) }
-    var isBluetoothGranted by remember { mutableStateOf(false) }
+    var isLocationGranted by rememberSaveable { mutableStateOf(false) }
+    var isBackgroundGranted by rememberSaveable { mutableStateOf(false) }
+    var isBatteryGranted by rememberSaveable { mutableStateOf(false) }
+    var isNotificationsGranted by rememberSaveable { mutableStateOf(false) }
+    var isBluetoothGranted by rememberSaveable { mutableStateOf(false) }
 
     fun checkPermissions() {
         isLocationGranted = ContextCompat.checkSelfPermission(
@@ -641,13 +643,13 @@ fun AddFavouritesStep(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
-    var driverName by remember { mutableStateOf("") }
-    var companyName by remember { mutableStateOf("") }
-    var licensePlate by remember { mutableStateOf("") }
-    var vehicleBrand by remember { mutableStateOf("Volkswagen") }
-    var carModel by remember { mutableStateOf("") }
-    var initialOdometer by remember { mutableStateOf("") }
-    var brandExpanded by remember { mutableStateOf(false) }
+    var driverName by rememberSaveable { mutableStateOf("") }
+    var companyName by rememberSaveable { mutableStateOf("") }
+    var licensePlate by rememberSaveable { mutableStateOf("") }
+    var vehicleBrand by rememberSaveable { mutableStateOf("Volkswagen") }
+    var carModel by rememberSaveable { mutableStateOf("") }
+    var initialOdometer by rememberSaveable { mutableStateOf("") }
+    var brandExpanded by rememberSaveable { mutableStateOf(false) }
 
     val carBrands = remember { CarBrandHelper.brands }
 
@@ -858,7 +860,7 @@ fun AddFavouritesStep(
 fun TrackingPreferenceStep(
     onFinish: () -> Unit,
     onBack: () -> Unit,
-    tripsViewModel: TripsViewModel
+    settingsViewModel: SettingsViewModel
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -876,15 +878,15 @@ fun TrackingPreferenceStep(
             context, Manifest.permission.BLUETOOTH_CONNECT
         ) == PackageManager.PERMISSION_GRANTED
 
-    val isAutoTrackingEnabled by tripsViewModel.isAutoTrackingEnabled.collectAsState()
-    val isBluetoothTriggerEnabled by tripsViewModel.isBluetoothTriggerEnabled.collectAsState()
-    val defaultIsBusiness by tripsViewModel.defaultIsBusiness.collectAsState()
-    val distanceUnit by tripsViewModel.distanceUnit.collectAsState()
+    val isAutoTrackingEnabled by settingsViewModel.isAutoTrackingEnabled.collectAsStateWithLifecycle()
+    val isBluetoothTriggerEnabled by settingsViewModel.isBluetoothTriggerEnabled.collectAsStateWithLifecycle()
+    val defaultIsBusiness by settingsViewModel.defaultIsBusiness.collectAsStateWithLifecycle()
+    val distanceUnit by settingsViewModel.distanceUnit.collectAsStateWithLifecycle()
 
-    val bluetoothSummary by tripsViewModel.bluetoothSummary.collectAsState()
-    val selectedBluetoothDevices by tripsViewModel.selectedBluetoothDevices.collectAsState()
+    val bluetoothSummary by settingsViewModel.bluetoothSummary.collectAsStateWithLifecycle()
+    val selectedBluetoothDevices by settingsViewModel.selectedBluetoothDevices.collectAsStateWithLifecycle()
     var pairedDevices by remember { mutableStateOf<Set<BluetoothDevice>>(emptySet()) }
-    var showDeviceDialog by remember { mutableStateOf(false) }
+    var showDeviceDialog by rememberSaveable { mutableStateOf(false) }
 
     val updatePairedDevices = {
         if (isBluetoothGranted) {
@@ -943,7 +945,7 @@ fun TrackingPreferenceStep(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    tripsViewModel.toggleBluetoothDevice(device.address)
+                                    settingsViewModel.toggleBluetoothDevice(device.address)
                                 }
                                 .padding(vertical = 4.dp)
                         ) {
@@ -1040,7 +1042,7 @@ fun TrackingPreferenceStep(
                         Switch(
                             checked = isAutoTrackingEnabled && isLocationGranted,
                             enabled = isLocationGranted,
-                            onCheckedChange = { tripsViewModel.onToggleAutoTracking(it) }
+                            onCheckedChange = { settingsViewModel.onToggleAutoTracking(it) }
                         )
                     }
 
@@ -1084,7 +1086,7 @@ fun TrackingPreferenceStep(
                             checked = isBluetoothTriggerEnabled && isBluetoothGranted,
                             enabled = isBluetoothGranted,
                             onCheckedChange = { enabled ->
-                                tripsViewModel.setBluetoothTriggerEnabled(enabled)
+                                settingsViewModel.setBluetoothTriggerEnabled(enabled)
                                 if (enabled) {
                                     updatePairedDevices()
                                     showDeviceDialog = true
@@ -1103,7 +1105,7 @@ fun TrackingPreferenceStep(
                         tripTypes.forEachIndexed { index, label ->
                             SegmentedButton(
                                 shape = SegmentedButtonDefaults.itemShape(index = index, count = tripTypes.size),
-                                onClick = { tripsViewModel.setDefaultTripType(index == 0) },
+                                onClick = { settingsViewModel.setDefaultTripType(index == 0) },
                                 selected = (index == 0) == defaultIsBusiness,
                                 colors = SegmentedButtonDefaults.colors(
                                     activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -1139,7 +1141,7 @@ fun TrackingPreferenceStep(
                                     index = index,
                                     count = unitOptions.size
                                 ),
-                                onClick = { tripsViewModel.setDistanceUnit(unit) },
+                                onClick = { settingsViewModel.setDistanceUnit(unit) },
                                 selected = distanceUnit == unit,
                                 colors = SegmentedButtonDefaults.colors(
                                     activeContainerColor = MaterialTheme.colorScheme.primaryContainer,

@@ -1,146 +1,178 @@
 package ch.opum.tricktrack.ui.settings
 
 import android.app.Application
-import android.net.Uri
-import android.widget.Toast
+import android.content.Context
+import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import ch.opum.tricktrack.LocationService
+import ch.opum.tricktrack.MotionSensorInfo
+import ch.opum.tricktrack.MovementInfo
 import ch.opum.tricktrack.R
-import ch.opum.tricktrack.backup.BackupScheduler
-import ch.opum.tricktrack.data.BackupContainer
-import ch.opum.tricktrack.data.Trip
-import ch.opum.tricktrack.data.TripRepository
+import ch.opum.tricktrack.data.DistanceUnit
+import ch.opum.tricktrack.data.ScheduleSettings
+import ch.opum.tricktrack.data.ScheduleTarget
+import ch.opum.tricktrack.data.ScheduleTypeTarget
 import ch.opum.tricktrack.data.UserPreferencesRepository
-import com.google.gson.Gson
-import com.google.gson.JsonSyntaxException
-import com.google.gson.reflect.TypeToken
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
+import ch.opum.tricktrack.domain.PermissionChecker
+import ch.opum.tricktrack.domain.TrackingController
+import ch.opum.tricktrack.domain.TripRules
+import ch.opum.tricktrack.ui.whileShown
+import ch.opum.tricktrack.util.DistanceFormatter
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.util.Calendar
+import java.util.Currency
+import java.util.Locale
+import kotlin.time.Duration.Companion.seconds
 
+/** The settings (also used by onboarding): tracking, appearance, units, expenses and the permission check. */
 class SettingsViewModel(
     application: Application,
-    private val tripRepository: TripRepository,
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val prefs: UserPreferencesRepository,
+    private val tracking: TrackingController,
 ) : AndroidViewModel(application) {
 
-    val autoBackupEnabled: Flow<Boolean> = userPreferencesRepository.autoBackupEnabled
-    val backupFrequency: Flow<String> = userPreferencesRepository.backupFrequency
-    val backupDayOfWeek: Flow<Int> = userPreferencesRepository.backupDayOfWeek
-    val backupDayOfMonth: Flow<Int> = userPreferencesRepository.backupDayOfMonth
-    val backupFolderUri: Flow<String?> = userPreferencesRepository.backupFolderUri
-    val backupTimeHour: Flow<Int> = userPreferencesRepository.backupTimeHour
-    val backupTimeMinute: Flow<Int> = userPreferencesRepository.backupTimeMinute
+    private val app get() = getApplication<Application>()
 
-    fun setAutoBackupEnabled(enabled: Boolean) {
+    // Recording & triggers
+    val isAutoTrackingEnabled: StateFlow<Boolean> = prefs.isAutoTrackingEnabled.whileShown(viewModelScope, false)
+    val isBluetoothTriggerEnabled: StateFlow<Boolean> = prefs.bluetoothTriggerEnabled.whileShown(viewModelScope, false)
+    val selectedBluetoothDevices: StateFlow<Set<String>> = prefs.selectedBluetoothDevices.whileShown(viewModelScope, emptySet())
+    val bluetoothSummary: StateFlow<String> = prefs.selectedBluetoothDevices.map { devices ->
+        when (devices.size) {
+            0 -> app.getString(R.string.settings_bluetooth_summary_aa_only)
+            1 -> app.getString(R.string.settings_bluetooth_summary_one_plus_aa)
+            else -> app.getString(R.string.settings_bluetooth_summary_many_plus_aa, devices.size)
+        }
+    }.whileShown(viewModelScope, "")
+    val isSmartLocationEnabled: StateFlow<Boolean> = prefs.isSmartLocationEnabled.whileShown(viewModelScope, true)
+    val smartLocationRadius: StateFlow<Int> = prefs.smartLocationRadius.whileShown(viewModelScope, 150)
+    val stillnessTimer: StateFlow<Int> = prefs.stillnessTimer.whileShown(viewModelScope, 60)
+    val minSpeed: StateFlow<Int> = prefs.minSpeed.whileShown(viewModelScope, 15)
+    val minTripDistance: StateFlow<Int> = prefs.minTripDistance.whileShown(viewModelScope, 100)
+    val isDistanceMonitoringEnabled: StateFlow<Boolean> = prefs.isDistanceMonitoringEnabled.whileShown(viewModelScope, false)
+    val distanceMonitoringRadius: StateFlow<Int> = prefs.distanceMonitoringRadius.whileShown(viewModelScope, 50)
+    val distanceMonitoringSummary: StateFlow<String> = combine(prefs.distanceMonitoringRadius, prefs.distanceUnit) { radius, unit ->
+        val unitLabel = app.getString(if (unit == DistanceUnit.KM) R.string.unit_meters else R.string.unit_feet)
+        app.getString(R.string.settings_wakes_up_every_meters, DistanceFormatter.convertMetersToDisplayRadius(radius, unit), unitLabel)
+    }.whileShown(viewModelScope, "")
+    val lastMovementInfo: StateFlow<MovementInfo?> = LocationService.lastMovementInfo
+    val motionSensorInfo: StateFlow<MotionSensorInfo?> = LocationService.motionSensorInfo
+
+    // Schedule
+    val isScheduleEnabled: StateFlow<Boolean> = prefs.isScheduleEnabled.whileShown(viewModelScope, false)
+    val scheduleSettings: StateFlow<ScheduleSettings> = prefs.scheduleSettings.whileShown(
+        viewModelScope, ScheduleSettings(target = ScheduleTarget.AUTOMATIC, dailySchedules = emptyMap())
+    )
+    val scheduleSummary: StateFlow<String> = prefs.scheduleSettings.map { scheduleSummary(it) }.whileShown(viewModelScope, "")
+
+    /** Re-evaluated every 30 seconds, so the shown target changes when a schedule window starts or ends. */
+    private val scheduleTicker = flow {
+        while (true) {
+            emit(Unit)
+            delay(30.seconds)
+        }
+    }
+    val activeScheduleTypeTarget: StateFlow<ScheduleTypeTarget> =
+        combine(prefs.isScheduleEnabled, prefs.scheduleSettings, scheduleTicker) { enabled, settings, _ ->
+            TripRules.activeScheduleTarget(enabled, settings, Calendar.getInstance())
+        }.whileShown(viewModelScope, ScheduleTypeTarget.NONE)
+
+    // Units, expenses & defaults
+    val defaultIsBusiness: StateFlow<Boolean> = prefs.defaultIsBusiness.whileShown(viewModelScope, true)
+    val distanceUnit: StateFlow<DistanceUnit> = prefs.distanceUnit.whileShown(viewModelScope, DistanceUnit.KM)
+    val isOdometerModeEnabled: StateFlow<Boolean> = prefs.isOdometerModeEnabled.whileShown(viewModelScope, false)
+    val expenseTrackingEnabled: StateFlow<Boolean> = prefs.expenseTrackingEnabled.whileShown(viewModelScope, false)
+    val expenseRatePerKm: StateFlow<Float> = prefs.expenseRatePerKm.whileShown(viewModelScope, 0.0f)
+    val expenseCurrency: StateFlow<String> =
+        prefs.expenseCurrency.whileShown(viewModelScope, Currency.getInstance(Locale.getDefault()).symbol)
+
+    // Appearance
+    val themeMode: StateFlow<String> = prefs.themeMode.whileShown(viewModelScope, "SYSTEM")
+    val mapTheme: StateFlow<String> = prefs.mapTheme.whileShown(viewModelScope, "AUTO")
+    val accentColorHex: StateFlow<Long> = prefs.accentColorHex.whileShown(viewModelScope, 0xFF6750A4L)
+    val isDynamicColorEnabled: StateFlow<Boolean> =
+        prefs.isDynamicColorEnabled.whileShown(viewModelScope, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+    val specialTheme: StateFlow<String> = prefs.specialTheme.whileShown(viewModelScope, "NONE")
+    val isWinterModeEnabled: StateFlow<Boolean> = prefs.isWinterModeEnabled.whileShown(viewModelScope, false)
+
+    val showSettingsHelp: StateFlow<Boolean> = prefs.showSettingsHelp.whileShown(viewModelScope, true)
+
+    // Permissions
+    private val _permissionsStatus = MutableStateFlow<List<PermissionStatus>>(emptyList())
+    val permissionsStatus: StateFlow<List<PermissionStatus>> = _permissionsStatus.asStateFlow()
+    val permissionHealth: StateFlow<PermissionHealthState> = _permissionsStatus.map { statuses ->
+        if (statuses.any { !it.isGranted }) PermissionHealthState.Missing else PermissionHealthState.AllGranted
+    }.whileShown(viewModelScope, PermissionHealthState.AllGranted)
+    val isAllPermissionsGranted: StateFlow<Boolean> =
+        permissionHealth.map { it is PermissionHealthState.AllGranted }.whileShown(viewModelScope, false)
+
+    fun checkPermissions(context: Context) {
+        _permissionsStatus.value = PermissionChecker.check(context)
+    }
+
+    /** Saves a setting the tracking service reads, then tells the service to read its settings again. */
+    private fun saveTrackingSetting(save: suspend () -> Unit) {
         viewModelScope.launch {
-            userPreferencesRepository.setAutoBackupEnabled(enabled)
-            if (enabled) {
-                val hour = userPreferencesRepository.backupTimeHour.first()
-                val minute = userPreferencesRepository.backupTimeMinute.first()
-                BackupScheduler.scheduleBackupWorker(getApplication(), hour, minute)
-            } else {
-                BackupScheduler.cancelBackupWorker(getApplication())
-            }
+            save()
+            tracking.refreshMonitoring()
         }
     }
 
-    fun setBackupFrequency(frequency: String) {
-        viewModelScope.launch {
-            userPreferencesRepository.setBackupFrequency(frequency)
-            val hour = userPreferencesRepository.backupTimeHour.first()
-            val minute = userPreferencesRepository.backupTimeMinute.first()
-            BackupScheduler.scheduleBackupWorker(getApplication(), hour, minute)
-        }
+    private fun save(save: suspend () -> Unit) {
+        viewModelScope.launch { save() }
     }
 
-    fun setBackupDayOfWeek(day: Int) {
-        viewModelScope.launch {
-            userPreferencesRepository.setBackupDayOfWeek(day)
-            val hour = userPreferencesRepository.backupTimeHour.first()
-            val minute = userPreferencesRepository.backupTimeMinute.first()
-            BackupScheduler.scheduleBackupWorker(getApplication(), hour, minute)
-        }
+    fun onToggleAutoTracking(checked: Boolean) = saveTrackingSetting { prefs.setAutoTrackingEnabled(checked) }
+    fun setBluetoothTriggerEnabled(enabled: Boolean) = saveTrackingSetting { prefs.setBluetoothTriggerEnabled(enabled) }
+    fun toggleBluetoothDevice(address: String) = save { prefs.toggleBluetoothDevice(address) }
+    fun setScheduleEnabled(enabled: Boolean) = saveTrackingSetting { prefs.setScheduleEnabled(enabled) }
+    fun updateScheduleSettings(settings: ScheduleSettings) = saveTrackingSetting {
+        prefs.updateScheduleSettings(settings)
+        prefs.setScheduleEnabled(true)
     }
+    fun setDistanceMonitoringEnabled(enabled: Boolean) = saveTrackingSetting { prefs.setDistanceMonitoringEnabled(enabled) }
+    fun setDistanceMonitoringRadius(radius: Int) = saveTrackingSetting { prefs.setDistanceMonitoringRadius(radius) }
+    fun setSmartLocationEnabled(enabled: Boolean) = save { prefs.setSmartLocationEnabled(enabled) }
+    fun setSmartLocationRadius(radius: Int) = save { prefs.setSmartLocationRadius(radius) }
+    fun setStillnessTimer(seconds: Int) = save { prefs.setStillnessTimer(seconds) }
+    fun setMinSpeed(speed: Int) = save { prefs.setMinSpeed(speed) }
+    fun setMinTripDistance(distanceMeters: Int) = save { prefs.setMinTripDistance(distanceMeters) }
 
-    fun setBackupDayOfMonth(day: Int) {
-        viewModelScope.launch {
-            userPreferencesRepository.setBackupDayOfMonth(day)
-            val hour = userPreferencesRepository.backupTimeHour.first()
-            val minute = userPreferencesRepository.backupTimeMinute.first()
-            BackupScheduler.scheduleBackupWorker(getApplication(), hour, minute)
-        }
-    }
+    fun setDefaultTripType(isBusiness: Boolean) = save { prefs.updateDefaultTripType(isBusiness) }
+    fun setDistanceUnit(unit: DistanceUnit) = save { prefs.setDistanceUnit(unit) }
+    fun setOdometerModeEnabled(enabled: Boolean) = save { prefs.setOdometerModeEnabled(enabled) }
+    fun setExpenseTracking(enabled: Boolean) = save { prefs.setExpenseTrackingEnabled(enabled) }
+    fun setExpenseRate(rate: Float) = save { prefs.setExpenseRatePerKm(rate) }
+    fun setExpenseCurrency(currency: String) = save { prefs.setExpenseCurrency(currency) }
 
-    fun setBackupFolderUri(uri: Uri) {
-        viewModelScope.launch {
-            userPreferencesRepository.setBackupFolderUri(uri.toString())
-        }
-    }
+    fun setThemeMode(mode: String) = save { prefs.setThemeMode(mode) }
+    fun setMapTheme(theme: String) = save { prefs.setMapTheme(theme) }
+    fun setAccentColorHex(colorLong: Long) = save { prefs.setAccentColorHex(colorLong) }
+    fun setIsDynamicColorEnabled(enabled: Boolean) = save { prefs.setIsDynamicColorEnabled(enabled) }
+    fun setSpecialTheme(theme: String) = save { prefs.setSpecialTheme(theme) }
+    fun setWinterModeEnabled(enabled: Boolean) = save { prefs.setWinterModeEnabled(enabled) }
 
-    fun setBackupTime(hour: Int, minute: Int) {
-        viewModelScope.launch {
-            userPreferencesRepository.setBackupTime(hour, minute)
-            BackupScheduler.scheduleBackupWorker(getApplication(), hour, minute)
-        }
-    }
+    private fun scheduleSummary(settings: ScheduleSettings): String {
+        val enabledDays = settings.dailySchedules.filter { it.value.isEnabled }
+        if (enabledDays.isEmpty()) return app.getString(R.string.settings_schedule_no_active_days)
+        if (settings.isCustomizeIndividualDays) return app.resources.getQuantityString(R.plurals.settings_schedule_days_active, enabledDays.size, enabledDays.size)
 
-    fun createBackup(uri: Uri) {
-        viewModelScope.launch {
-            try {
-                val container = tripRepository.getAllDataForBackup()
-                val gson = Gson()
-                val json = gson.toJson(container)
-
-                getApplication<Application>().contentResolver.openOutputStream(uri)?.use {
-                    it.write(json.toByteArray())
-                }
-                Toast.makeText(getApplication(), R.string.backup_successful, Toast.LENGTH_SHORT).show()
-            } catch (_: Exception) {
-                Toast.makeText(getApplication(), R.string.backup_failed, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    fun restoreBackup(uri: Uri) {
-        viewModelScope.launch {
-            try {
-                val json = getApplication<Application>().contentResolver.openInputStream(uri)?.use {
-                    it.reader().readText()
-                } ?: throw Exception("Could not read backup file")
-
-                val gson = Gson()
-                var restoredContainer: BackupContainer? = null
-
-                try {
-                    val container = gson.fromJson(json, BackupContainer::class.java)
-                    if (container != null && (container.trips != null || container.places != null || container.drivers != null || container.companies != null || container.vehicles != null)) {
-                        restoredContainer = container
-                    }
-                } catch (_: JsonSyntaxException) {
-                }
-
-                if (restoredContainer == null) {
-                    try {
-                        val oldListType = object : TypeToken<List<Trip>>() {}.type
-                        val oldTrips: List<Trip>? = gson.fromJson(json, oldListType)
-                        if (!oldTrips.isNullOrEmpty()) {
-                            restoredContainer = BackupContainer(trips = oldTrips)
-                        }
-                    } catch (_: JsonSyntaxException) {
-                    }
-                }
-
-                if (restoredContainer != null) {
-                    tripRepository.restoreFullBackup(restoredContainer)
-                    Toast.makeText(getApplication(), R.string.import_successful, Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(getApplication(), R.string.import_failed, Toast.LENGTH_SHORT).show()
-                }
-
-            } catch (_: Exception) {
-                Toast.makeText(getApplication(), R.string.import_failed, Toast.LENGTH_SHORT).show()
-            }
+        fun time(hour: Int, minute: Int) = "%02d:%02d".format(Locale.ROOT, hour, minute)
+        val timeRange = "${time(settings.globalStartHour, settings.globalStartMinute)}–${time(settings.globalEndHour, settings.globalEndMinute)}"
+        return when {
+            enabledDays.size == 7 -> app.getString(R.string.settings_schedule_daily, timeRange)
+            enabledDays.size == 5 && DayOfWeek.MONDAY in enabledDays && DayOfWeek.FRIDAY in enabledDays ->
+                app.getString(R.string.settings_schedule_mon_fri, timeRange)
+            else -> app.resources.getQuantityString(R.plurals.settings_schedule_days_count, enabledDays.size, enabledDays.size, timeRange)
         }
     }
 }

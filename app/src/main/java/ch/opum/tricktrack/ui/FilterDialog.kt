@@ -1,5 +1,6 @@
 package ch.opum.tricktrack.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -90,14 +91,14 @@ fun FilterDialog(
     onApplyFilter: (FilterState) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var keyword by remember { mutableStateOf(currentFilterState.keyword) }
+    var keyword by rememberSaveable { mutableStateOf(currentFilterState.keyword) }
     var selectedType by remember { mutableStateOf(currentFilterState.type.takeIf { it != TripType.ALL }) }
-    var startDate by remember { mutableStateOf(currentFilterState.startDate) }
-    var endDate by remember { mutableStateOf(currentFilterState.endDate) }
+    var startDate by rememberSaveable { mutableStateOf(currentFilterState.startDate) }
+    var endDate by rememberSaveable { mutableStateOf(currentFilterState.endDate) }
     var selectedVehicleIds by remember { mutableStateOf(currentFilterState.vehicleIds) }
 
-    var showRangePicker by remember { mutableStateOf(value = false) }
-    var vehicleExpanded by remember { mutableStateOf(false) }
+    var showRangePicker by rememberSaveable { mutableStateOf(value = false) }
+    var vehicleExpanded by rememberSaveable { mutableStateOf(false) }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()

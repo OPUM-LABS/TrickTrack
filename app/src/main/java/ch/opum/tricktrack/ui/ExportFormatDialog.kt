@@ -1,5 +1,8 @@
 package ch.opum.tricktrack.ui
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +55,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,36 +77,38 @@ fun ExportFormatDialog(
     onDismiss: () -> Unit,
     onExportCsvClicked: (exportAll: Boolean) -> Unit,
     onExportPdfClicked: (exportAll: Boolean) -> Unit,
-    viewModel: TripsViewModel,
+    viewModel: ExportViewModel,
+    listViewModel: TripListViewModel,
+    appViewModel: AppViewModel,
 ) {
-    val drivers by viewModel.allDrivers.collectAsState()
-    val companies by viewModel.allCompanies.collectAsState()
-    val vehicles by viewModel.allVehicles.collectAsState()
+    val drivers by viewModel.allDrivers.collectAsStateWithLifecycle()
+    val companies by viewModel.allCompanies.collectAsStateWithLifecycle()
+    val vehicles by viewModel.allVehicles.collectAsStateWithLifecycle()
 
-    var driverExpanded by remember { mutableStateOf(false) }
-    var companyExpanded by remember { mutableStateOf(false) }
-    var vehicleExpanded by remember { mutableStateOf(false) }
+    var driverExpanded by rememberSaveable { mutableStateOf(false) }
+    var companyExpanded by rememberSaveable { mutableStateOf(false) }
+    var vehicleExpanded by rememberSaveable { mutableStateOf(false) }
 
-    val includeDriver by viewModel.exportIncludeDriver.collectAsState()
-    val includeCompany by viewModel.exportIncludeCompany.collectAsState()
-    val includeVehicle by viewModel.exportIncludeVehicle.collectAsState()
+    val includeDriver by viewModel.exportIncludeDriver.collectAsStateWithLifecycle()
+    val includeCompany by viewModel.exportIncludeCompany.collectAsStateWithLifecycle()
+    val includeVehicle by viewModel.exportIncludeVehicle.collectAsStateWithLifecycle()
 
-    val hasDrivers by viewModel.hasDrivers.collectAsState()
-    val hasCompanies by viewModel.hasCompanies.collectAsState()
-    val hasVehicles by viewModel.hasVehicles.collectAsState()
+    val hasDrivers by viewModel.hasDrivers.collectAsStateWithLifecycle()
+    val hasCompanies by viewModel.hasCompanies.collectAsStateWithLifecycle()
+    val hasVehicles by viewModel.hasVehicles.collectAsStateWithLifecycle()
 
-    val isFilterActive by viewModel.isFilterActive.collectAsState()
-    val filteredTrips by viewModel.confirmedTrips.collectAsState()
-    val totalTripCount by viewModel.allConfirmedTripsCount.collectAsState()
+    val isFilterActive by listViewModel.isFilterActive.collectAsStateWithLifecycle()
+    val filteredTrips by listViewModel.confirmedTrips.collectAsStateWithLifecycle()
+    val totalTripCount by listViewModel.allConfirmedTripsCount.collectAsStateWithLifecycle()
 
-    val exportColumns by viewModel.exportColumns.collectAsState()
-    val expenseTrackingEnabled by viewModel.expenseTrackingEnabled.collectAsState()
-    val showSettingsHelp by viewModel.showSettingsHelp.collectAsState()
-    val showInlineHelpHint by viewModel.showInlineHelpHint.collectAsState()
+    val exportColumns by viewModel.exportColumns.collectAsStateWithLifecycle()
+    val expenseTrackingEnabled by viewModel.expenseTrackingEnabled.collectAsStateWithLifecycle()
+    val showSettingsHelp by appViewModel.showSettingsHelp.collectAsStateWithLifecycle()
+    val showInlineHelpHint by appViewModel.showInlineHelpHint.collectAsStateWithLifecycle()
 
-    var selectedFormat by remember { mutableStateOf("PDF") }
-    var selectedTabIndex by remember { mutableIntStateOf(0) }
-    var exportAll by remember { mutableStateOf(!isFilterActive) }
+    var selectedFormat by rememberSaveable { mutableStateOf("PDF") }
+    var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
+    var exportAll by rememberSaveable { mutableStateOf(!isFilterActive) }
 
     val allColumns = remember {
         mapOf(
@@ -147,9 +151,9 @@ fun ExportFormatDialog(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (showInlineHelpHint) {
-                        PencilHelpHint(onClick = { viewModel.toggleShowSettingsHelp() })
+                        PencilHelpHint(onClick = { appViewModel.toggleShowSettingsHelp() })
                     }
-                    IconButton(onClick = { viewModel.toggleShowSettingsHelp() }) {
+                    IconButton(onClick = { appViewModel.toggleShowSettingsHelp() }) {
                         Icon(
                             imageVector = if (showSettingsHelp) Icons.AutoMirrored.Filled.Help else Icons.AutoMirrored.Outlined.HelpOutline,
                             contentDescription = stringResource(R.string.action_toggle_help),
@@ -203,7 +207,7 @@ fun ExportFormatDialog(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = stringResource(R.string.export_scope_filtered_count, filteredTrips.size, totalTripCount),
+                                        text = pluralStringResource(R.plurals.export_scope_filtered_count, totalTripCount, filteredTrips.size, totalTripCount),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -233,7 +237,7 @@ fun ExportFormatDialog(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = stringResource(R.string.export_scope_all_count, totalTripCount),
+                                        text = pluralStringResource(R.plurals.export_scope_all_count, totalTripCount, totalTripCount),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -242,7 +246,7 @@ fun ExportFormatDialog(
                         }
                     } else {
                         Text(
-                            text = stringResource(R.string.export_scope_all_count, totalTripCount),
+                            text = pluralStringResource(R.plurals.export_scope_all_count, totalTripCount, totalTripCount),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold
                         )

@@ -195,7 +195,6 @@
     <!-- Review Screen -->
     <string name="review_discard_button">Rejeter</string>
     <string name="review_no_trips">Aucun trajet à réviser !</string>
-    <string name="review_trip_count_and_distance">%1$d trajets • %2$s</string>
     <string name="review_approve_trip">Approuver le trajet</string>
     <string name="review_note_placeholder">Note…</string>
 
@@ -245,9 +244,7 @@
     <string name="calculate_address_not_found">Impossible de trouver les coordonnées des adresses saisies.</string>
     <string name="calculate_routing_failed">Impossible de calculer l\'itinéraire routier entre ces lieux.</string>
     <string name="delete_filtered_trips_title">Supprimer les trajets filtrés ?</string>
-    <string name="delete_filtered_trips_confirmation">Êtes-vous sûr de vouloir supprimer tous les %1$d trajets qui correspondent au filtre actuel ? Cette action est irréversible.</string>
     <string name="delete_selected_trips_title">Supprimer les trajets sélectionnés ?</string>
-    <string name="delete_selected_trips_confirmation">Voulez-vous vraiment supprimer les %1$d trajets sélectionnés ? Cette action est irréversible.</string>
     <string name="action_merge_trips">Fusionner les trajets</string>
     <string name="merge_trips_title">Fusionner les trajets</string>
     <string name="merge_trips_summary_distance">Distance totale</string>
@@ -259,7 +256,6 @@
     <string name="action_cancel_selection">Annuler la sélection</string>
     <string name="action_bulk_edit_trips">Modifier les trajets</string>
     <string name="bulk_edit_trips_title">Modifier les trajets sélectionnés</string>
-    <string name="bulk_edit_trips_count">%1$d trajets sélectionnés</string>
     <string name="bulk_edit_change_type">Mettre à jour le type</string>
     <string name="bulk_edit_change_vehicle">Mettre à jour le véhicule</string>
     <string name="bulk_edit_change_description">Mettre à jour la description</string>
@@ -269,7 +265,6 @@
     <string name="action_edit_interrupted_destination">Modifier la destination</string>
     <string name="action_accept_all_trips">Tout accepter</string>
     <string name="accept_all_trips_title">Accepter tous les trajets</string>
-    <string name="accept_all_trips_confirmation">Voulez-vous vraiment accepter tous les %1$d trajets ?</string>
 
     <!-- Trip Summary Dialog -->
 
@@ -278,11 +273,8 @@
     <string name="remove_filter_cd">Supprimer le filtre</string>
     <string name="from_date_label">De : %s</string>
     <string name="to_date_label">À : %s</string>
-    <string name="trip_count_and_distance_label">%1$d trajets • %2$s</string>
     <string name="description_cd">Description</string>
     <string name="total_distance_overline">DISTANCE TOTALE</string>
-    <string name="trips_count_label">%d trajets</string>
-    <string name="trips_count_with_expenses">%1$d trajets • %2$.2f %3$s</string>
     <string name="scroll_to_top">Haut de page</string>
     <string name="action_view_map">Carte</string>
     <string name="trip_map_title">Itinéraire du trajet</string>
@@ -292,9 +284,7 @@
     <!-- Redesigned Export Dialog -->
     <string name="export_scope_title">Étendue des trajets</string>
     <string name="export_scope_filtered_title">Trajets filtrés</string>
-    <string name="export_scope_filtered_count">%1$d sur %2$d trajets</string>
     <string name="export_scope_all_title">Tous les trajets</string>
-    <string name="export_scope_all_count">%d trajets</string>
     <string name="export_format_title">Format d\'exportation</string>
     <string name="export_format_pdf">Journal PDF</string>
     <string name="export_format_pdf_sub">Rapport PDF officiel avec résumé</string>
@@ -423,8 +413,6 @@
     <string name="settings_schedule_no_active_days">Aucun jour actif</string>
     <string name="settings_schedule_daily">Quotidien, %s</string>
     <string name="settings_schedule_mon_fri">Lun–Ven, %s</string>
-    <string name="settings_schedule_days_count">%1$d jours, %2$s</string>
-    <string name="settings_schedule_days_active">%d jours actifs</string>
 
     <!-- In-Section Help & Guidance -->
 
@@ -475,4 +463,66 @@
     <string name="settings_winter_mode_title">Mode hiver</string>
     <string name="settings_winter_mode_description">Laissez neiger doucement sur votre carnet</string>
     <string name="hint_toggle_inline_help">basculer l\'aide</string>
+
+    <!-- Counts: "one" and "other" (French and Italian also "many") -->
+    <plurals name="review_trip_count_and_distance">
+        <item quantity="one">%1$d trajet • %2$s</item>
+        <item quantity="many">%1$d trajets • %2$s</item>
+        <item quantity="other">%1$d trajets • %2$s</item>
+    </plurals>
+    <plurals name="trip_count_and_distance_label">
+        <item quantity="one">%1$d trajet • %2$s</item>
+        <item quantity="many">%1$d trajets • %2$s</item>
+        <item quantity="other">%1$d trajets • %2$s</item>
+    </plurals>
+    <plurals name="trips_count_label">
+        <item quantity="one">%d trajet</item>
+        <item quantity="many">%d trajets</item>
+        <item quantity="other">%d trajets</item>
+    </plurals>
+    <plurals name="trips_count_with_expenses">
+        <item quantity="one">%1$d trajet • %2$.2f %3$s</item>
+        <item quantity="many">%1$d trajets • %2$.2f %3$s</item>
+        <item quantity="other">%1$d trajets • %2$.2f %3$s</item>
+    </plurals>
+    <plurals name="export_scope_filtered_count">
+        <item quantity="one">%1$d sur %2$d trajet</item>
+        <item quantity="many">%1$d sur %2$d trajets</item>
+        <item quantity="other">%1$d sur %2$d trajets</item>
+    </plurals>
+    <plurals name="export_scope_all_count">
+        <item quantity="one">%d trajet</item>
+        <item quantity="many">%d trajets</item>
+        <item quantity="other">%d trajets</item>
+    </plurals>
+    <plurals name="delete_filtered_trips_confirmation">
+        <item quantity="one">Êtes-vous sûr de vouloir supprimer %1$d trajet qui correspond au filtre actuel ? Cette action est irréversible.</item>
+        <item quantity="many">Êtes-vous sûr de vouloir supprimer tous les %1$d trajets qui correspondent au filtre actuel ? Cette action est irréversible.</item>
+        <item quantity="other">Êtes-vous sûr de vouloir supprimer tous les %1$d trajets qui correspondent au filtre actuel ? Cette action est irréversible.</item>
+    </plurals>
+    <plurals name="delete_selected_trips_confirmation">
+        <item quantity="one">Voulez-vous vraiment supprimer %1$d trajet sélectionné ? Cette action est irréversible.</item>
+        <item quantity="many">Voulez-vous vraiment supprimer les %1$d trajets sélectionnés ? Cette action est irréversible.</item>
+        <item quantity="other">Voulez-vous vraiment supprimer les %1$d trajets sélectionnés ? Cette action est irréversible.</item>
+    </plurals>
+    <plurals name="accept_all_trips_confirmation">
+        <item quantity="one">Voulez-vous vraiment accepter %1$d trajet ?</item>
+        <item quantity="many">Voulez-vous vraiment accepter tous les %1$d trajets ?</item>
+        <item quantity="other">Voulez-vous vraiment accepter tous les %1$d trajets ?</item>
+    </plurals>
+    <plurals name="bulk_edit_trips_count">
+        <item quantity="one">%1$d trajet sélectionné</item>
+        <item quantity="many">%1$d trajets sélectionnés</item>
+        <item quantity="other">%1$d trajets sélectionnés</item>
+    </plurals>
+    <plurals name="settings_schedule_days_count">
+        <item quantity="one">%1$d jour, %2$s</item>
+        <item quantity="many">%1$d jours, %2$s</item>
+        <item quantity="other">%1$d jours, %2$s</item>
+    </plurals>
+    <plurals name="settings_schedule_days_active">
+        <item quantity="one">%d jour actif</item>
+        <item quantity="many">%d jours actifs</item>
+        <item quantity="other">%d jours actifs</item>
+    </plurals>
 </resources>

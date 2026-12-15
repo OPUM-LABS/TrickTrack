@@ -1,5 +1,7 @@
 package ch.opum.tricktrack.ui.settings
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,16 +65,24 @@ fun ServerSettingsDialog(
     val coroutineScope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var osrmUrlInput by remember { mutableStateOf(appPreferences.getOsrmUrl()) }
-    var photonUrlInput by remember { mutableStateOf(appPreferences.getPhotonUrl()) }
+    var osrmUrlInput by rememberSaveable { mutableStateOf("") }
+    var photonUrlInput by rememberSaveable { mutableStateOf("") }
+    var urlsLoaded by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!urlsLoaded) {
+            osrmUrlInput = appPreferences.getOsrmUrl()
+            photonUrlInput = appPreferences.getPhotonUrl()
+            urlsLoaded = true
+        }
+    }
 
     var osrmTestIcon by remember { mutableStateOf(Icons.Default.Refresh) }
     var osrmTestColor by remember { mutableStateOf(Color.Unspecified) }
-    var isOsrmValid by remember { mutableStateOf(value = false) }
+    var isOsrmValid by rememberSaveable { mutableStateOf(value = false) }
 
     var photonTestIcon by remember { mutableStateOf(Icons.Default.Refresh) }
     var photonTestColor by remember { mutableStateOf(Color.Unspecified) }
-    var isPhotonValid by remember { mutableStateOf(false) }
+    var isPhotonValid by rememberSaveable { mutableStateOf(false) }
 
     val errorColor = Color(0xFFB00020)
     val successColor = Color(0xFF4CAF50)
@@ -186,9 +196,10 @@ fun ServerSettingsDialog(
                 DialogDeclineButton(onClick = onDismiss)
                 DialogAcceptButton(
                     onClick = {
-                        appPreferences.setOsrmUrl(osrmUrlInput)
-                        appPreferences.setPhotonUrl(photonUrlInput)
-                        coroutineScope.launch { sheetState.hide() }.invokeOnCompletion {
+                        coroutineScope.launch {
+                            appPreferences.setServerUrls(osrmUrlInput, photonUrlInput)
+                            sheetState.hide()
+                        }.invokeOnCompletion {
                             if (!sheetState.isVisible) onDismiss()
                         }
                     },

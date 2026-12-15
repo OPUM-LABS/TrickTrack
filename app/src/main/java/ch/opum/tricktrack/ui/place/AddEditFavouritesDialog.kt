@@ -1,5 +1,6 @@
 package ch.opum.tricktrack.ui.place
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +28,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,8 +67,8 @@ fun AddEditPlaceDialog(
     var selectedLatitude by remember(place) { mutableStateOf(place?.latitude) }
     var selectedLongitude by remember(place) { mutableStateOf(place?.longitude) }
 
-    val addressSuggestions by favouritesViewModel.addressSuggestions.collectAsState()
-    val nameSuggestions by favouritesViewModel.nameSuggestions.collectAsState()
+    val addressSuggestions by favouritesViewModel.addressSuggestions.collectAsStateWithLifecycle()
+    val nameSuggestions by favouritesViewModel.nameSuggestions.collectAsStateWithLifecycle()
 
     var nameTextFieldSize by remember { mutableStateOf(Size.Zero) }
     var addressTextFieldSize by remember { mutableStateOf(Size.Zero) }

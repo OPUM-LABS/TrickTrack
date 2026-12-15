@@ -890,7 +890,8 @@ class LocationService : Service() {
         val prevLocationTime = lastLocationTime
         lastLocationTime = now
 
-        if (_startLocation.value == null) {
+        val knownStart = _startLocation.value
+        if (knownStart == null) {
             // Allow initial cold GPS lock up to 65m to establish start location without dropping cold satellite fixes
             if (!location.hasAccuracy() || location.accuracy <= 65.0f) {
                 _startLocation.value = location
@@ -903,7 +904,7 @@ class LocationService : Service() {
             }
         } else if (previousLocation == null) {
             // Robust fallback if start location was set (e.g. from cached start) but previousLocation wasn't
-            val startLoc = _startLocation.value!!
+            val startLoc = knownStart
             if (location.accuracy < 35.0f) {
                 val distance = startLoc.distanceTo(location)
                 if (distance > 2) {

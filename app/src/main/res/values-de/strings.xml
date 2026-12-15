@@ -194,7 +194,6 @@
     <!-- Review Screen -->
     <string name="review_discard_button">Verwerfen</string>
     <string name="review_no_trips">Keine Fahrten zum Überprüfen!</string>
-    <string name="review_trip_count_and_distance">%1$d Fahrten • %2$s</string>
     <string name="review_approve_trip">Fahrt genehmigen</string>
     <string name="review_note_placeholder">Notiz…</string>
 
@@ -244,9 +243,7 @@
     <string name="calculate_address_not_found">Koordinaten für die eingegebenen Adressen nicht gefunden.</string>
     <string name="calculate_routing_failed">Fahrtroute zwischen diesen Orten konnte nicht berechnet werden.</string>
     <string name="delete_filtered_trips_title">Gefilterte Fahrten löschen?</string>
-    <string name="delete_filtered_trips_confirmation">Möchten Sie wirklich alle %1$d Fahrten löschen, die dem aktuellen Filter entsprechen? Diese Aktion kann nicht rückgängig gemacht werden.</string>
     <string name="delete_selected_trips_title">Ausgewählte Fahrten löschen?</string>
-    <string name="delete_selected_trips_confirmation">Möchten Sie die %1$d ausgewählten Fahrten wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.</string>
     <string name="action_merge_trips">Fahrten zusammenführen</string>
     <string name="merge_trips_title">Fahrten zusammenführen</string>
     <string name="merge_trips_summary_distance">Gesamtstrecke</string>
@@ -258,7 +255,6 @@
     <string name="action_cancel_selection">Auswahl aufheben</string>
     <string name="action_bulk_edit_trips">Fahrten bearbeiten</string>
     <string name="bulk_edit_trips_title">Ausgewählte Fahrten bearbeiten</string>
-    <string name="bulk_edit_trips_count">%1$d Fahrten ausgewählt</string>
     <string name="bulk_edit_change_type">Typ aktualisieren</string>
     <string name="bulk_edit_change_vehicle">Fahrzeug aktualisieren</string>
     <string name="bulk_edit_change_description">Beschreibung aktualisieren</string>
@@ -268,7 +264,6 @@
     <string name="action_edit_interrupted_destination">Ziel bearbeiten</string>
     <string name="action_accept_all_trips">Alle annehmen</string>
     <string name="accept_all_trips_title">Alle Fahrten annehmen</string>
-    <string name="accept_all_trips_confirmation">Möchtest du wirklich alle %1$d Fahrten annehmen?</string>
 
     <!-- Trip Summary Dialog -->
 
@@ -277,11 +272,8 @@
     <string name="remove_filter_cd">Filter entfernen</string>
     <string name="from_date_label">Von: %s</string>
     <string name="to_date_label">Bis: %s</string>
-    <string name="trip_count_and_distance_label">%1$d Fahrten • %2$s</string>
     <string name="description_cd">Beschreibung</string>
     <string name="total_distance_overline">GESAMTDISTANZ</string>
-    <string name="trips_count_label">%d Fahrten</string>
-    <string name="trips_count_with_expenses">%1$d Fahrten • %2$.2f %3$s</string>
     <string name="scroll_to_top">Nach oben</string>
     <string name="action_view_map">Karte</string>
     <string name="trip_map_title">Fahrtenroute</string>
@@ -291,9 +283,7 @@
     <!-- Redesigned Export Dialog -->
     <string name="export_scope_title">Umfang der Fahrten</string>
     <string name="export_scope_filtered_title">Gefilterte Fahrten</string>
-    <string name="export_scope_filtered_count">%1$d von %2$d Fahrten</string>
     <string name="export_scope_all_title">Alle Fahrten</string>
-    <string name="export_scope_all_count">%d Fahrten</string>
     <string name="export_format_title">Export-Format</string>
     <string name="export_format_pdf">PDF-Fahrtenbuch</string>
     <string name="export_format_pdf_sub">Offizieller PDF-Bericht mit Zusammenfassung</string>
@@ -422,8 +412,6 @@
     <string name="settings_schedule_no_active_days">Keine aktiven Tage</string>
     <string name="settings_schedule_daily">Täglich, %s</string>
     <string name="settings_schedule_mon_fri">Mo–Fr, %s</string>
-    <string name="settings_schedule_days_count">%1$d Tage, %2$s</string>
-    <string name="settings_schedule_days_active">%d Tage aktiv</string>
 
     <!-- In-Section Help & Guidance -->
 
@@ -472,6 +460,56 @@
     <string name="special_theme_ocean">Ozean</string>
     <string name="special_theme_aurora">Nordlicht</string>
     <string name="settings_winter_mode_title">Wintermodus</string>
-    <string name="settings_winter_mode_description">Lass es sanft über dein Fahrtenbuch schneien</string>
+    <string name="settings_winter_mode_description">Lassen Sie es sanft über Ihr Fahrtenbuch schneien</string>
     <string name="hint_toggle_inline_help">Inline-Hilfe umschalten</string>
+
+    <!-- Counts: "one" and "other" (French and Italian also "many") -->
+    <plurals name="review_trip_count_and_distance">
+        <item quantity="one">%1$d Fahrt • %2$s</item>
+        <item quantity="other">%1$d Fahrten • %2$s</item>
+    </plurals>
+    <plurals name="trip_count_and_distance_label">
+        <item quantity="one">%1$d Fahrt • %2$s</item>
+        <item quantity="other">%1$d Fahrten • %2$s</item>
+    </plurals>
+    <plurals name="trips_count_label">
+        <item quantity="one">%d Fahrt</item>
+        <item quantity="other">%d Fahrten</item>
+    </plurals>
+    <plurals name="trips_count_with_expenses">
+        <item quantity="one">%1$d Fahrt • %2$.2f %3$s</item>
+        <item quantity="other">%1$d Fahrten • %2$.2f %3$s</item>
+    </plurals>
+    <plurals name="export_scope_filtered_count">
+        <item quantity="one">%1$d von %2$d Fahrt</item>
+        <item quantity="other">%1$d von %2$d Fahrten</item>
+    </plurals>
+    <plurals name="export_scope_all_count">
+        <item quantity="one">%d Fahrt</item>
+        <item quantity="other">%d Fahrten</item>
+    </plurals>
+    <plurals name="delete_filtered_trips_confirmation">
+        <item quantity="one">Möchten Sie die %1$d Fahrt, die dem aktuellen Filter entspricht, wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.</item>
+        <item quantity="other">Möchten Sie wirklich alle %1$d Fahrten löschen, die dem aktuellen Filter entsprechen? Diese Aktion kann nicht rückgängig gemacht werden.</item>
+    </plurals>
+    <plurals name="delete_selected_trips_confirmation">
+        <item quantity="one">Möchten Sie die %1$d ausgewählte Fahrt wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.</item>
+        <item quantity="other">Möchten Sie die %1$d ausgewählten Fahrten wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.</item>
+    </plurals>
+    <plurals name="accept_all_trips_confirmation">
+        <item quantity="one">Möchten Sie die %1$d Fahrt wirklich annehmen?</item>
+        <item quantity="other">Möchten Sie wirklich alle %1$d Fahrten annehmen?</item>
+    </plurals>
+    <plurals name="bulk_edit_trips_count">
+        <item quantity="one">%1$d Fahrt ausgewählt</item>
+        <item quantity="other">%1$d Fahrten ausgewählt</item>
+    </plurals>
+    <plurals name="settings_schedule_days_count">
+        <item quantity="one">%1$d Tag, %2$s</item>
+        <item quantity="other">%1$d Tage, %2$s</item>
+    </plurals>
+    <plurals name="settings_schedule_days_active">
+        <item quantity="one">%d Tag aktiv</item>
+        <item quantity="other">%d Tage aktiv</item>
+    </plurals>
 </resources>

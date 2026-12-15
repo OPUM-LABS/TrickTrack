@@ -1,5 +1,6 @@
 package ch.opum.tricktrack.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.basicMarquee
@@ -520,7 +521,7 @@ fun ConfirmationBottomSheet(
 @Preview(showBackground = true)
 @Composable
 fun ClearableTextFieldPreview() {
-    var text by remember { mutableStateOf("Hello") }
+    var text by rememberSaveable { mutableStateOf("Hello") }
     ClearableTextField(
         value = text,
         onValueChange = { text = it },

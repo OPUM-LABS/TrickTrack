@@ -1,5 +1,7 @@
 package ch.opum.tricktrack.ui.settings
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -91,7 +93,6 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -137,7 +138,7 @@ import ch.opum.tricktrack.ui.DialogAcceptButton
 import ch.opum.tricktrack.ui.DialogDeclineButton
 import ch.opum.tricktrack.ui.DialogResetButton
 import ch.opum.tricktrack.ui.TimePickerDialog
-import ch.opum.tricktrack.ui.TripsViewModel
+import ch.opum.tricktrack.ui.ViewModelFactory
 import ch.opum.tricktrack.ui.clearFocusOnTap
 import ch.opum.tricktrack.ui.components.ColorPickerDialog
 import ch.opum.tricktrack.ui.components.ExpandableSettingsGroup
@@ -160,15 +161,15 @@ enum class TrackingMode {
 @Composable
 fun rememberPermissionHelper(): (TrackingMode, onSuccess: () -> Unit) -> Unit {
     val context = LocalContext.current
-    var showDialog by remember { mutableStateOf(value = false) }
-    var dialogTitle by remember { mutableStateOf("") }
-    var dialogMessage by remember { mutableStateOf("") }
+    var showDialog by rememberSaveable { mutableStateOf(value = false) }
+    var dialogTitle by rememberSaveable { mutableStateOf("") }
+    var dialogMessage by rememberSaveable { mutableStateOf("") }
     var onPositive by remember { mutableStateOf({}) }
-    var confirmButtonText by remember { mutableStateOf("OK") }
+    var confirmButtonText by rememberSaveable { mutableStateOf("OK") }
 
-    var currentTrackingMode by remember { mutableStateOf(TrackingMode.AUTO) }
+    var currentTrackingMode by rememberSaveable { mutableStateOf(TrackingMode.AUTO) }
     var onSuccessCallback by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var isRequestingLocation by remember { mutableStateOf(value = false) }
+    var isRequestingLocation by rememberSaveable { mutableStateOf(value = false) }
 
     var checkAndRequest: ((TrackingMode, () -> Unit) -> Unit)? by remember { mutableStateOf(null) }
 
@@ -181,7 +182,7 @@ fun rememberPermissionHelper(): (TrackingMode, onSuccess: () -> Unit) -> Unit {
             }
 
             if (successful) {
-                checkAndRequest?.invoke(currentTrackingMode, onSuccessCallback!!)
+                onSuccessCallback?.let { callback -> checkAndRequest?.invoke(currentTrackingMode, callback) }
             }
         }
 
@@ -326,7 +327,7 @@ private fun isBatteryOptimizationIgnored(context: Context): Boolean {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    viewModel: TripsViewModel,
+    viewModel: SettingsViewModel,
     troubleshootingViewModel: TroubleshootingViewModel,
     showAboutDialog: Boolean,
     onDismissAboutDialog: () -> Unit,
@@ -336,34 +337,32 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as TripApplication
-    val settingsViewModel: SettingsViewModel = viewModel(
-        factory = SettingsViewModelFactory(application, application.repository, application.userPreferencesRepository)
-    )
+    val backupViewModel: BackupViewModel = viewModel(factory = ViewModelFactory(application))
     val scope = rememberCoroutineScope()
 
-    val isAutoTrackingEnabled by viewModel.isAutoTrackingEnabled.collectAsState()
-    val isBluetoothTriggerEnabled by viewModel.isBluetoothTriggerEnabled.collectAsState()
-    val selectedBluetoothDevices by viewModel.selectedBluetoothDevices.collectAsState()
-    val defaultIsBusiness by viewModel.defaultIsBusiness.collectAsState()
-    val isAllPermissionsGranted by viewModel.isAllPermissionsGranted.collectAsState()
-    val expenseTrackingEnabled by viewModel.expenseTrackingEnabled.collectAsState()
-    val expenseRatePerKm by viewModel.expenseRatePerKm.collectAsState()
-    val expenseCurrency by viewModel.expenseCurrency.collectAsState()
-    val isSmartLocationEnabled by viewModel.isSmartLocationEnabled.collectAsState()
-    val smartLocationRadius by viewModel.smartLocationRadius.collectAsState()
-    val isScheduleEnabled by viewModel.isScheduleEnabled.collectAsState()
-    val isDistanceMonitoringEnabled by viewModel.isDistanceMonitoringEnabled.collectAsState()
-    val distanceMonitoringSummary by viewModel.distanceMonitoringSummary.collectAsState()
-    val stillnessTimer by viewModel.stillnessTimer.collectAsState()
-    val minSpeed by viewModel.minSpeed.collectAsState()
-    val minTripDistance by viewModel.minTripDistance.collectAsState()
+    val isAutoTrackingEnabled by viewModel.isAutoTrackingEnabled.collectAsStateWithLifecycle()
+    val isBluetoothTriggerEnabled by viewModel.isBluetoothTriggerEnabled.collectAsStateWithLifecycle()
+    val selectedBluetoothDevices by viewModel.selectedBluetoothDevices.collectAsStateWithLifecycle()
+    val defaultIsBusiness by viewModel.defaultIsBusiness.collectAsStateWithLifecycle()
+    val isAllPermissionsGranted by viewModel.isAllPermissionsGranted.collectAsStateWithLifecycle()
+    val expenseTrackingEnabled by viewModel.expenseTrackingEnabled.collectAsStateWithLifecycle()
+    val expenseRatePerKm by viewModel.expenseRatePerKm.collectAsStateWithLifecycle()
+    val expenseCurrency by viewModel.expenseCurrency.collectAsStateWithLifecycle()
+    val isSmartLocationEnabled by viewModel.isSmartLocationEnabled.collectAsStateWithLifecycle()
+    val smartLocationRadius by viewModel.smartLocationRadius.collectAsStateWithLifecycle()
+    val isScheduleEnabled by viewModel.isScheduleEnabled.collectAsStateWithLifecycle()
+    val isDistanceMonitoringEnabled by viewModel.isDistanceMonitoringEnabled.collectAsStateWithLifecycle()
+    val distanceMonitoringSummary by viewModel.distanceMonitoringSummary.collectAsStateWithLifecycle()
+    val stillnessTimer by viewModel.stillnessTimer.collectAsStateWithLifecycle()
+    val minSpeed by viewModel.minSpeed.collectAsStateWithLifecycle()
+    val minTripDistance by viewModel.minTripDistance.collectAsStateWithLifecycle()
     var pairedDevices by remember { mutableStateOf<Set<BluetoothDevice>>(emptySet()) }
-    var showDeviceDialog by remember { mutableStateOf(false) }
-    var showPermissionSheet by remember { mutableStateOf(false) }
-    var showLastMovementSheet by remember { mutableStateOf(false) }
-    var showScheduleDialog by remember { mutableStateOf(false) }
-    var showServerSettingsDialog by remember { mutableStateOf(false) } // New state for server settings
-    var showPrivacyDialog by remember { mutableStateOf(false) }
+    var showDeviceDialog by rememberSaveable { mutableStateOf(false) }
+    var showPermissionSheet by rememberSaveable { mutableStateOf(false) }
+    var showLastMovementSheet by rememberSaveable { mutableStateOf(false) }
+    var showScheduleDialog by rememberSaveable { mutableStateOf(false) }
+    var showServerSettingsDialog by rememberSaveable { mutableStateOf(false) } // New state for server settings
+    var showPrivacyDialog by rememberSaveable { mutableStateOf(false) }
 
     val permissionHelper = rememberPermissionHelper()
     var isBatteryOptimizationIgnored by remember { mutableStateOf(isBatteryOptimizationIgnored(context)) }
@@ -618,20 +617,20 @@ fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        val permissionHealth by viewModel.permissionHealth.collectAsState()
+        val permissionHealth by viewModel.permissionHealth.collectAsStateWithLifecycle()
         if (permissionHealth is PermissionHealthState.Missing) {
             PermissionWarningBanner(onAction = { showPermissionSheet = true })
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        val themeMode by viewModel.themeMode.collectAsState()
-        val mapTheme by viewModel.mapTheme.collectAsState()
-        val accentColorHex by viewModel.accentColorHex.collectAsState()
-        val isDynamicColorEnabled by viewModel.isDynamicColorEnabled.collectAsState()
-        val specialTheme by viewModel.specialTheme.collectAsState()
-        val isWinterModeEnabled by viewModel.isWinterModeEnabled.collectAsState()
-        val showSettingsHelp by viewModel.showSettingsHelp.collectAsState()
-        var showColorPickerDialog by remember { mutableStateOf(false) }
+        val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+        val mapTheme by viewModel.mapTheme.collectAsStateWithLifecycle()
+        val accentColorHex by viewModel.accentColorHex.collectAsStateWithLifecycle()
+        val isDynamicColorEnabled by viewModel.isDynamicColorEnabled.collectAsStateWithLifecycle()
+        val specialTheme by viewModel.specialTheme.collectAsStateWithLifecycle()
+        val isWinterModeEnabled by viewModel.isWinterModeEnabled.collectAsStateWithLifecycle()
+        val showSettingsHelp by viewModel.showSettingsHelp.collectAsStateWithLifecycle()
+        var showColorPickerDialog by rememberSaveable { mutableStateOf(false) }
 
         if (showColorPickerDialog) {
             ColorPickerDialog(
@@ -866,7 +865,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        val bluetoothSummary by viewModel.bluetoothSummary.collectAsState()
+                        val bluetoothSummary by viewModel.bluetoothSummary.collectAsStateWithLifecycle()
                         Column(
                             modifier = Modifier
                                 .weight(1f)
@@ -909,11 +908,11 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        var showDistanceDialog by remember { mutableStateOf(false) }
+                        var showDistanceDialog by rememberSaveable { mutableStateOf(false) }
 
                         if (showDistanceDialog) {
-                            val distanceMonitoringRadius by viewModel.distanceMonitoringRadius.collectAsState()
-                            val distanceUnit by viewModel.distanceUnit.collectAsState()
+                            val distanceMonitoringRadius by viewModel.distanceMonitoringRadius.collectAsStateWithLifecycle()
+                            val distanceUnit by viewModel.distanceUnit.collectAsStateWithLifecycle()
                             val displayRadius = DistanceFormatter.convertMetersToDisplayRadius(distanceMonitoringRadius, distanceUnit)
                             val shortUnitLabel = if (distanceUnit == DistanceUnit.KM) stringResource(R.string.unit_meters) else stringResource(R.string.unit_feet)
                             var tempRadius by remember(distanceMonitoringRadius, distanceUnit) { 
@@ -1008,8 +1007,8 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        val activeScheduleTarget by viewModel.activeScheduleTypeTarget.collectAsState()
-                        val scheduleSummary by viewModel.scheduleSummary.collectAsState()
+                        val activeScheduleTarget by viewModel.activeScheduleTypeTarget.collectAsStateWithLifecycle()
+                        val scheduleSummary by viewModel.scheduleSummary.collectAsStateWithLifecycle()
 
                         Column(
                             modifier = Modifier
@@ -1082,7 +1081,7 @@ fun SettingsScreen(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
                     var localStillnessTimer by remember(stillnessTimer) { mutableStateOf(stillnessTimer.toString()) }
-                    val distanceUnit by viewModel.distanceUnit.collectAsState()
+                    val distanceUnit by viewModel.distanceUnit.collectAsStateWithLifecycle()
                     val speedUnitLabel = DistanceFormatter.getSpeedUnitSuffix(distanceUnit)
                     val displayMinSpeed = DistanceFormatter.convertSpeed(minSpeed.toDouble(), distanceUnit).roundToInt()
                     var localMinSpeed by remember(minSpeed, distanceUnit) { mutableStateOf(displayMinSpeed.toString()) }
@@ -1191,7 +1190,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        val isOdometerModeEnabled by viewModel.isOdometerModeEnabled.collectAsState()
+                        val isOdometerModeEnabled by viewModel.isOdometerModeEnabled.collectAsStateWithLifecycle()
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.settings_odometer_mode_title),
@@ -1285,7 +1284,7 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    val distanceUnit by viewModel.distanceUnit.collectAsState()
+                    val distanceUnit by viewModel.distanceUnit.collectAsStateWithLifecycle()
                     val unitOptions = listOf(
                         DistanceUnit.KM to stringResource(R.string.settings_unit_km),
                         DistanceUnit.MILES to stringResource(R.string.settings_unit_miles),
@@ -1360,7 +1359,7 @@ fun SettingsScreen(
                     }
                     if (isSmartLocationEnabled) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        val distanceUnit by viewModel.distanceUnit.collectAsState()
+                        val distanceUnit by viewModel.distanceUnit.collectAsStateWithLifecycle()
                         val displayRadius = DistanceFormatter.convertMetersToDisplayRadius(smartLocationRadius, distanceUnit)
                         val shortUnitLabel = if (distanceUnit == DistanceUnit.KM) stringResource(R.string.unit_meters) else stringResource(R.string.unit_feet)
                         var localRadius by remember(smartLocationRadius, distanceUnit) { mutableStateOf(displayRadius.toString()) }
@@ -1415,7 +1414,7 @@ fun SettingsScreen(
                     if (expenseTrackingEnabled) {
                         var localRate by remember { mutableStateOf(String.format(Locale.getDefault(), "%.2f", expenseRatePerKm)) }
                         var localCurrency by remember(expenseCurrency) { mutableStateOf(expenseCurrency) }
-                        val distanceUnit by viewModel.distanceUnit.collectAsState()
+                        val distanceUnit by viewModel.distanceUnit.collectAsStateWithLifecycle()
                         val rateUnitLabel = DistanceFormatter.getUnitSuffix(distanceUnit)
 
                         LaunchedEffect(expenseRatePerKm) {
@@ -1480,7 +1479,7 @@ fun SettingsScreen(
                         contract = ActivityResultContracts.CreateDocument("application/json"),
                         onResult = { uri ->
                         uri?.let {
-                            settingsViewModel.createBackup(it) // Changed from exportBackup to createBackup
+                            backupViewModel.createBackup(it) // Changed from exportBackup to createBackup
                         }
                     }
                     )
@@ -1489,7 +1488,7 @@ fun SettingsScreen(
                         contract = ActivityResultContracts.OpenDocument(),
                         onResult = { uri ->
                             if (uri != null) {
-                                settingsViewModel.restoreBackup(uri) // Changed from importBackup to restoreBackup
+                                backupViewModel.restoreBackup(uri) // Changed from importBackup to restoreBackup
                             }
                         }
                     )
@@ -1553,7 +1552,7 @@ fun SettingsScreen(
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
-                    BackupSettingsSection(viewModel = settingsViewModel, showSettingsHelp = showSettingsHelp)
+                    BackupSettingsSection(viewModel = backupViewModel, showSettingsHelp = showSettingsHelp)
                 }
             }
         }
@@ -1720,12 +1719,12 @@ fun SettingsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LastMovementBottomSheet(
-    viewModel: TripsViewModel,
+    viewModel: SettingsViewModel,
     onDismiss: () -> Unit
 ) {
-    val motionSensorInfo by viewModel.motionSensorInfo.collectAsState()
-    val lastMovementInfo by viewModel.lastMovementInfo.collectAsState()
-    val distanceUnit by viewModel.distanceUnit.collectAsState()
+    val motionSensorInfo by viewModel.motionSensorInfo.collectAsStateWithLifecycle()
+    val lastMovementInfo by viewModel.lastMovementInfo.collectAsStateWithLifecycle()
+    val distanceUnit by viewModel.distanceUnit.collectAsStateWithLifecycle()
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -1759,8 +1758,8 @@ fun LastMovementBottomSheet(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (motionSensorInfo != null) {
-                        val sensor = motionSensorInfo!!
+                    val sensor = motionSensorInfo
+                    if (sensor != null) {
                         val sensorTimeStr = SimpleDateFormat("HH:mm:ss", LocalLocale.current.platformLocale).format(Date(sensor.timestamp))
 
                         Text(
@@ -1782,11 +1781,11 @@ fun LastMovementBottomSheet(
                         )
                     }
 
-                    if (lastMovementInfo != null) {
-                        if (motionSensorInfo != null) {
+                    val info = lastMovementInfo
+                    if (info != null) {
+                        if (sensor != null) {
                             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                         }
-                        val info = lastMovementInfo!!
                         val timeStr = SimpleDateFormat("HH:mm:ss", LocalLocale.current.platformLocale).format(Date(info.timestamp))
                         val formattedDistance = DistanceFormatter.formatShort(info.distanceMeters / 1000.0, distanceUnit)
                         val speedUnit = DistanceFormatter.getSpeedUnitSuffix(distanceUnit)
@@ -1866,10 +1865,10 @@ fun BatteryWarningCard(onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScheduleBottomSheet(
-    viewModel: TripsViewModel,
+    viewModel: SettingsViewModel,
     onDismiss: () -> Unit
 ) {
-    val scheduleSettings by viewModel.scheduleSettings.collectAsState()
+    val scheduleSettings by viewModel.scheduleSettings.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -1877,7 +1876,7 @@ fun ScheduleBottomSheet(
     val tempSchedule = remember { mutableStateMapOf<DayOfWeek, DaySchedule>() }
     var globalStartTime by remember { mutableStateOf(8 to 0) }
     var globalEndTime by remember { mutableStateOf(17 to 0) }
-    var customizeIndividualDays by remember { mutableStateOf(false) }
+    var customizeIndividualDays by rememberSaveable { mutableStateOf(false) }
     var insideTarget by remember { mutableStateOf(scheduleSettings.insideTarget) }
     var outsideTarget by remember { mutableStateOf(scheduleSettings.outsideTarget) }
 
@@ -1894,15 +1893,15 @@ fun ScheduleBottomSheet(
         }
     }
 
-    var showStartTimePicker by remember { mutableStateOf(false) }
-    var showEndTimePicker by remember { mutableStateOf(false) }
+    var showStartTimePicker by rememberSaveable { mutableStateOf(false) }
+    var showEndTimePicker by rememberSaveable { mutableStateOf(false) }
     var dayForTimePicker by remember { mutableStateOf<DayOfWeek?>(null) }
 
     if (showStartTimePicker || showEndTimePicker) {
-        val initialTime = if (dayForTimePicker == null) {
+        val daySched = dayForTimePicker?.let { tempSchedule[it] }
+        val initialTime = if (daySched == null) {
             if (showStartTimePicker) globalStartTime else globalEndTime
         } else {
-            val daySched = tempSchedule[dayForTimePicker!!]!!
             if (showStartTimePicker) daySched.startHour to daySched.startMinute else daySched.endHour to daySched.endMinute
         }
         
@@ -1920,12 +1919,12 @@ fun ScheduleBottomSheet(
             title = stringResource(if (showStartTimePicker) R.string.start_time_label else R.string.end_time_label),
             confirmButton = {
                 Button(onClick = {
-                    if (dayForTimePicker == null) {
+                    val day = dayForTimePicker
+                    val current = day?.let { tempSchedule[it] }
+                    if (day == null) {
                         if (showStartTimePicker) globalStartTime = timePickerState.hour to timePickerState.minute
                         else globalEndTime = timePickerState.hour to timePickerState.minute
-                    } else {
-                        val day = dayForTimePicker!!
-                        val current = tempSchedule[day]!!
+                    } else if (current != null) {
                         tempSchedule[day] = if (showStartTimePicker) {
                             current.copy(startHour = timePickerState.hour, startMinute = timePickerState.minute)
                         } else {
@@ -2130,7 +2129,7 @@ fun ScheduleBottomSheet(
                         onClick = {
                             val weekdays = listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
                             tempSchedule.keys.forEach { day ->
-                                tempSchedule[day] = tempSchedule[day]!!.copy(isEnabled = weekdays.contains(day))
+                                tempSchedule[day]?.let { tempSchedule[day] = it.copy(isEnabled = weekdays.contains(day)) }
                             }
                         },
                         label = { Text(stringResource(R.string.schedule_weekdays)) }
@@ -2140,7 +2139,7 @@ fun ScheduleBottomSheet(
                         onClick = {
                             val weekend = listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
                             tempSchedule.keys.forEach { day ->
-                                tempSchedule[day] = tempSchedule[day]!!.copy(isEnabled = weekend.contains(day))
+                                tempSchedule[day]?.let { tempSchedule[day] = it.copy(isEnabled = weekend.contains(day)) }
                             }
                         },
                         label = { Text(stringResource(R.string.schedule_weekend)) }
@@ -2149,7 +2148,7 @@ fun ScheduleBottomSheet(
                         selected = false,
                         onClick = {
                             tempSchedule.keys.forEach { day ->
-                                tempSchedule[day] = tempSchedule[day]!!.copy(isEnabled = true)
+                                tempSchedule[day]?.let { tempSchedule[day] = it.copy(isEnabled = true) }
                             }
                         },
                         label = { Text(stringResource(R.string.schedule_all_days)) }
@@ -2174,7 +2173,7 @@ fun ScheduleBottomSheet(
                                 .widthIn(min = 42.dp)
                                 .height(40.dp)
                                 .clickable {
-                                    tempSchedule[day] = tempSchedule[day]!!.copy(isEnabled = !isEnabled)
+                                    tempSchedule[day]?.let { tempSchedule[day] = it.copy(isEnabled = !isEnabled) }
                                 },
                             shape = RoundedCornerShape(8.dp),
                             color = if (isEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
@@ -2436,10 +2435,10 @@ fun PermissionWarningBanner(onAction: () -> Unit) {
 @Composable
 fun PermissionBottomSheet(
     onDismiss: () -> Unit,
-    viewModel: TripsViewModel
+    viewModel: SettingsViewModel
 ) {
     val context = LocalContext.current
-    val permissionStatus by viewModel.permissionsStatus.collectAsState()
+    val permissionStatus by viewModel.permissionsStatus.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true

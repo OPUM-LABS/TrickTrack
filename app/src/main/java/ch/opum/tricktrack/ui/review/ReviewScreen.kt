@@ -1,5 +1,8 @@
 package ch.opum.tricktrack.ui.review
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.ui.text.style.TextAlign
@@ -64,7 +67,6 @@ import ch.opum.tricktrack.ui.components.snowObstacle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,7 +94,6 @@ import ch.opum.tricktrack.ui.StyledAddress
 import ch.opum.tricktrack.ui.ThousandsSeparatorTransformation
 import ch.opum.tricktrack.ui.TimelineNode
 import ch.opum.tricktrack.ui.TripType
-import ch.opum.tricktrack.ui.TripsViewModel
 import ch.opum.tricktrack.ui.components.FullscreenMapSheet
 import ch.opum.tricktrack.ui.components.TripMapView
 import ch.opum.tricktrack.util.DistanceFormatter
@@ -102,17 +103,17 @@ import java.util.Locale
 
 @Composable
 fun ReviewScreen(
-    viewModel: TripsViewModel,
+    viewModel: ReviewViewModel,
     onEditTrip: (Trip) -> Unit = {}
 ) {
-    val groupedTrips by viewModel.groupedReviewTrips.collectAsState()
-    val isOdometerModeEnabled by viewModel.isOdometerModeEnabled.collectAsState()
-    val allVehicles by viewModel.allVehicles.collectAsState()
-    val distanceUnit by viewModel.distanceUnit.collectAsState()
-    val pendingDiscardedTrips by viewModel.pendingDiscardedTrips.collectAsState()
-    val expenseTrackingEnabled by viewModel.expenseTrackingEnabled.collectAsState()
-    val expenseRatePerKm by viewModel.expenseRatePerKm.collectAsState()
-    val expenseCurrency by viewModel.expenseCurrency.collectAsState()
+    val groupedTrips by viewModel.groupedReviewTrips.collectAsStateWithLifecycle()
+    val isOdometerModeEnabled by viewModel.isOdometerModeEnabled.collectAsStateWithLifecycle()
+    val allVehicles by viewModel.allVehicles.collectAsStateWithLifecycle()
+    val distanceUnit by viewModel.distanceUnit.collectAsStateWithLifecycle()
+    val pendingDiscardedTrips by viewModel.pendingDiscardedTrips.collectAsStateWithLifecycle()
+    val expenseTrackingEnabled by viewModel.expenseTrackingEnabled.collectAsStateWithLifecycle()
+    val expenseRatePerKm by viewModel.expenseRatePerKm.collectAsStateWithLifecycle()
+    val expenseCurrency by viewModel.expenseCurrency.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val singleDiscardText = stringResource(R.string.review_trip_discarded_single)
@@ -295,7 +296,7 @@ fun ReviewListHeader(
         )
         Spacer(modifier = Modifier.weight(1f))
         val formattedDistance = DistanceFormatter.format(totalDistance, distanceUnit)
-        val distanceText = stringResource(R.string.review_trip_count_and_distance, tripCount, formattedDistance)
+        val distanceText = pluralStringResource(R.plurals.review_trip_count_and_distance, tripCount, tripCount, formattedDistance)
         if (expenseTrackingEnabled && dailyTotalCost > 0f) {
             Column(
                 horizontalAlignment = Alignment.End,
@@ -347,7 +348,7 @@ fun ReviewTripCard(
     val trip = tripWithVehicle.trip
     var selectedType by remember { mutableStateOf(if (trip.type == "Business") TripType.BUSINESS else TripType.PERSONAL) }
     var selectedVehicle by remember(tripWithVehicle) { mutableStateOf(tripWithVehicle.vehicle) }
-    var vehicleExpanded by remember { mutableStateOf(value = false) }
+    var vehicleExpanded by rememberSaveable { mutableStateOf(value = false) }
     var odometerText by remember(tripWithVehicle, distanceUnit) { 
         mutableStateOf(
             trip.endOdometer?.let {
@@ -356,7 +357,7 @@ fun ReviewTripCard(
             } ?: ""
         ) 
     }
-    var note by remember { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
 
     val context = LocalContext.current
     val activeVehicle = selectedVehicle?.let { sel ->
@@ -719,7 +720,7 @@ fun ReviewTripCard(
                 }
             }
 
-            var showFullscreenMap by remember { mutableStateOf(false) }
+            var showFullscreenMap by rememberSaveable { mutableStateOf(false) }
             val hasMapData = trip.startLoc.isNotBlank() || trip.endLoc.isNotBlank() || (trip.startLat != null && trip.startLon != null)
 
             if (hasMapData) {

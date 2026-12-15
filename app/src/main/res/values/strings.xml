@@ -197,7 +197,6 @@
     <!-- Review Screen -->
     <string name="review_discard_button">Discard</string>
     <string name="review_no_trips">No trips to review!</string>
-    <string name="review_trip_count_and_distance">%1$d Trips • %2$s</string>
     <string name="review_approve_trip">Approve Trip</string>
     <string name="review_note_placeholder">Note…</string>
 
@@ -252,9 +251,7 @@
     <string name="calculate_address_not_found">Could not find coordinates for the entered addresses.</string>
     <string name="calculate_routing_failed">Could not calculate driving route between these locations.</string>
     <string name="delete_filtered_trips_title">Delete Filtered Trips?</string>
-    <string name="delete_filtered_trips_confirmation">Are you sure you want to delete all %1$d trips that match the current filter? This action cannot be undone.</string>
     <string name="delete_selected_trips_title">Delete Selected Trips?</string>
-    <string name="delete_selected_trips_confirmation">Are you sure you want to delete the %1$d selected trips? This action cannot be undone.</string>
     <string name="action_merge_trips">Merge Trips</string>
     <string name="merge_trips_title">Merge Trips</string>
     <string name="merge_trips_summary_distance">Total Distance</string>
@@ -266,7 +263,6 @@
     <string name="action_cancel_selection">Cancel selection</string>
     <string name="action_bulk_edit_trips">Edit Trips</string>
     <string name="bulk_edit_trips_title">Edit Selected Trips</string>
-    <string name="bulk_edit_trips_count">%1$d trips selected</string>
     <string name="bulk_edit_change_type">Update Type</string>
     <string name="bulk_edit_change_vehicle">Update Vehicle</string>
     <string name="bulk_edit_change_description">Update Description</string>
@@ -276,7 +272,6 @@
     <string name="action_edit_interrupted_destination">Edit Destination</string>
     <string name="action_accept_all_trips">Accept All</string>
     <string name="accept_all_trips_title">Accept All Trips</string>
-    <string name="accept_all_trips_confirmation">Are you sure you want to approve all %1$d review trips?</string>
 
     <!-- Trip Summary Dialog -->
 
@@ -285,11 +280,8 @@
     <string name="remove_filter_cd">Remove filter</string>
     <string name="from_date_label">From: %s</string>
     <string name="to_date_label">To: %s</string>
-    <string name="trip_count_and_distance_label">%1$d Trips • %2$s</string>
     <string name="description_cd">Description</string>
     <string name="total_distance_overline">TOTAL DISTANCE</string>
-    <string name="trips_count_label">%d Trips</string>
-    <string name="trips_count_with_expenses">%1$d Trips • %2$.2f %3$s</string>
     <string name="scroll_to_top">Scroll to top</string>
     <string name="action_view_map">Map</string>
     <string name="trip_map_title">Trip Route</string>
@@ -299,9 +291,7 @@
     <!-- Redesigned Export Dialog -->
     <string name="export_scope_title">Trip Scope</string>
     <string name="export_scope_filtered_title">Filtered Trips</string>
-    <string name="export_scope_filtered_count">%1$d of %2$d trips</string>
     <string name="export_scope_all_title">All Trips</string>
-    <string name="export_scope_all_count">%d trips</string>
     <string name="export_format_title">Export Format</string>
     <string name="export_format_pdf">PDF Logbook</string>
     <string name="export_format_pdf_sub">Official formatted PDF report with summary header</string>
@@ -424,8 +414,6 @@
     <string name="settings_schedule_no_active_days">No active days</string>
     <string name="settings_schedule_daily">Daily, %s</string>
     <string name="settings_schedule_mon_fri">Mon–Fri, %s</string>
-    <string name="settings_schedule_days_count">%1$d days, %2$s</string>
-    <string name="settings_schedule_days_active">%d days active</string>
 
     <!-- In-Section Help & Guidance -->
 
@@ -476,4 +464,54 @@
     <string name="settings_winter_mode_title">Winter Mode</string>
     <string name="settings_winter_mode_description">Let it snow gently across your logbook</string>
     <string name="hint_toggle_inline_help">toggle inline help</string>
+
+    <!-- Counts: "one" and "other" (French and Italian also "many") -->
+    <plurals name="review_trip_count_and_distance">
+        <item quantity="one">%1$d Trip • %2$s</item>
+        <item quantity="other">%1$d Trips • %2$s</item>
+    </plurals>
+    <plurals name="trip_count_and_distance_label">
+        <item quantity="one">%1$d Trip • %2$s</item>
+        <item quantity="other">%1$d Trips • %2$s</item>
+    </plurals>
+    <plurals name="trips_count_label">
+        <item quantity="one">%d Trip</item>
+        <item quantity="other">%d Trips</item>
+    </plurals>
+    <plurals name="trips_count_with_expenses">
+        <item quantity="one">%1$d Trip • %2$.2f %3$s</item>
+        <item quantity="other">%1$d Trips • %2$.2f %3$s</item>
+    </plurals>
+    <plurals name="export_scope_filtered_count">
+        <item quantity="one">%1$d of %2$d trip</item>
+        <item quantity="other">%1$d of %2$d trips</item>
+    </plurals>
+    <plurals name="export_scope_all_count">
+        <item quantity="one">%d trip</item>
+        <item quantity="other">%d trips</item>
+    </plurals>
+    <plurals name="delete_filtered_trips_confirmation">
+        <item quantity="one">Are you sure you want to delete the %1$d trip that matches the current filter? This action cannot be undone.</item>
+        <item quantity="other">Are you sure you want to delete all %1$d trips that match the current filter? This action cannot be undone.</item>
+    </plurals>
+    <plurals name="delete_selected_trips_confirmation">
+        <item quantity="one">Are you sure you want to delete the %1$d selected trip? This action cannot be undone.</item>
+        <item quantity="other">Are you sure you want to delete the %1$d selected trips? This action cannot be undone.</item>
+    </plurals>
+    <plurals name="accept_all_trips_confirmation">
+        <item quantity="one">Are you sure you want to approve the %1$d review trip?</item>
+        <item quantity="other">Are you sure you want to approve all %1$d review trips?</item>
+    </plurals>
+    <plurals name="bulk_edit_trips_count">
+        <item quantity="one">%1$d trip selected</item>
+        <item quantity="other">%1$d trips selected</item>
+    </plurals>
+    <plurals name="settings_schedule_days_count">
+        <item quantity="one">%1$d day, %2$s</item>
+        <item quantity="other">%1$d days, %2$s</item>
+    </plurals>
+    <plurals name="settings_schedule_days_active">
+        <item quantity="one">%d day active</item>
+        <item quantity="other">%d days active</item>
+    </plurals>
 </resources>
