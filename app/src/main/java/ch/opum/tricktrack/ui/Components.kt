@@ -23,7 +23,12 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -549,6 +554,49 @@ fun Modifier.clearFocusOnTap(): Modifier {
                         focusManager.clearFocus()
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Business / Personal choice as a connected button group: the selected button fills
+ * with the accent container and rounds fully.
+ */
+@Composable
+fun TripTypeToggle(
+    selectedType: TripType,
+    onSelect: (TripType) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val options = listOf(
+        Triple(TripType.BUSINESS, Icons.Default.Work, stringResource(R.string.trip_type_business)),
+        Triple(TripType.PERSONAL, Icons.Default.Person, stringResource(R.string.trip_type_personal))
+    )
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+    ) {
+        options.forEachIndexed { index, (type, icon, label) ->
+            ToggleButton(
+                checked = selectedType == type,
+                onCheckedChange = { onSelect(type) },
+                modifier = Modifier.weight(1f),
+                shapes = if (index == 0) {
+                    ButtonGroupDefaults.connectedLeadingButtonShapes()
+                } else {
+                    ButtonGroupDefaults.connectedTrailingButtonShapes()
+                },
+                colors = ToggleButtonDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            ) {
+                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(label, maxLines = 1)
             }
         }
     }

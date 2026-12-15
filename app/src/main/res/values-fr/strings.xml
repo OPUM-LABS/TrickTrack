@@ -196,6 +196,8 @@
     <string name="review_discard_button">Rejeter</string>
     <string name="review_no_trips">Aucun trajet à réviser !</string>
     <string name="review_approve_trip">Approuver le trajet</string>
+    <string name="review_approve_button">Approuver</string>
+    <string name="review_calculated_distance">Calculé : %1$s</string>
     <string name="review_note_placeholder">Note…</string>
 
     <!-- Add/Edit Place Dialog -->

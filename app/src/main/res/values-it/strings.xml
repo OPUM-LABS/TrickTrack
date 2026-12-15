@@ -196,6 +196,8 @@
     <string name="review_discard_button">Scarta</string>
     <string name="review_no_trips">Nessun viaggio da revisionare!</string>
     <string name="review_approve_trip">Approva viaggio</string>
+    <string name="review_approve_button">Approva</string>
+    <string name="review_calculated_distance">Calcolato: %1$s</string>
     <string name="review_note_placeholder">Nota…</string>
 
     <!-- Add/Edit Place Dialog -->

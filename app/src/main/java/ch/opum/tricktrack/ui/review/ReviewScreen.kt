@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,16 +48,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -93,6 +90,7 @@ import ch.opum.tricktrack.ui.LicensePlateBadge
 import ch.opum.tricktrack.ui.StyledAddress
 import ch.opum.tricktrack.ui.ThousandsSeparatorTransformation
 import ch.opum.tricktrack.ui.TimelineNode
+import ch.opum.tricktrack.ui.TripTypeToggle
 import ch.opum.tricktrack.ui.TripType
 import ch.opum.tricktrack.ui.components.FullscreenMapSheet
 import ch.opum.tricktrack.ui.components.TripMapView
@@ -209,7 +207,7 @@ fun ReviewScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(vertical = 8.dp)
+                    contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
                     groupedTrips.forEach { group ->
                         val dailyTotalCost = if (expenseTrackingEnabled) {
@@ -286,7 +284,7 @@ fun ReviewListHeader(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
-            .padding(vertical = 16.dp, horizontal = 16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -376,11 +374,12 @@ fun ReviewTripCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
             .snowObstacle("review_trip_${trip.id}"),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
-        Column(modifier = Modifier.padding(vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(vertical = 16.dp)) {
             // Header: Type, Vehicle, and Distance
             Row(
                 modifier = Modifier
@@ -524,8 +523,7 @@ fun ReviewTripCard(
                         ) {
                             Text(
                                 text = DistanceFormatter.format(displayDist, distanceUnit),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMediumEmphasized,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
@@ -538,8 +536,7 @@ fun ReviewTripCard(
                     } else {
                         Text(
                             text = DistanceFormatter.format(displayDist, distanceUnit),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -559,7 +556,7 @@ fun ReviewTripCard(
                         .padding(top = 4.dp, end = 16.dp)
                 ) {
                     Text(
-                        text = "Calculated: $formattedCalc",
+                        text = stringResource(R.string.review_calculated_distance, formattedCalc),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isOdometerError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     )
@@ -575,44 +572,13 @@ fun ReviewTripCard(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            SingleChoiceSegmentedButtonRow(
+            TripTypeToggle(
+                selectedType = selectedType,
+                onSelect = { selectedType = it },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-            ) {
-                val tripTypes = listOf(stringResource(R.string.trip_type_business), stringResource(R.string.trip_type_personal))
-                val icons = listOf(Icons.Default.Work, Icons.Default.Person)
-                tripTypes.forEachIndexed { index, label ->
-                    SegmentedButton(
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = tripTypes.size
-                        ),
-                        onClick = { selectedType = if (index == 0) TripType.BUSINESS else TripType.PERSONAL },
-                        selected = (index == 0) == (selectedType == TripType.BUSINESS),
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            activeBorderColor = Color.Transparent,
-                            inactiveContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                            inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            disabledActiveBorderColor = Color.Transparent,
-                            disabledInactiveBorderColor = Color.Transparent
-                        ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                        icon = {
-                            Icon(
-                                imageVector = icons[index],
-                                contentDescription = label,
-                                modifier = Modifier.size(ButtonDefaults.IconSize)
-                            )
-                        }
-                    ) {
-                        Text(label)
-                    }
-                }
-            }
+            )
 
             val interruptedBannerRes = when (trip.stopReason) {
                 LocationService.STOP_REASON_SHUTDOWN -> R.string.trip_interrupted_shutdown_banner
@@ -653,8 +619,7 @@ fun ReviewTripCard(
                                 containerColor = MaterialTheme.colorScheme.error,
                                 contentColor = MaterialTheme.colorScheme.onError
                             ),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            shape = MaterialTheme.shapes.extraSmall,
+                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.align(Alignment.End)
                         ) {
                             Icon(
@@ -737,6 +702,7 @@ fun ReviewTripCard(
                         .fillMaxWidth()
                         .height(130.dp)
                         .padding(horizontal = 16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     isInteractive = false,
                     onRouteCalculated = onUpdatePolyline,
                     onResolvedCoords = onResolvedCoords,
@@ -764,94 +730,85 @@ fun ReviewTripCard(
             }
 
 
-            // Footer Action Area
+            // Note
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Notes,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    modifier = Modifier.weight(1f).height(44.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Notes,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Surface(
-                        modifier = Modifier.weight(1f).height(40.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.CenterStart
                     ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            if (note.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.review_note_placeholder),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                                )
-                            }
-                            BasicTextField(
-                                value = note,
-                                onValueChange = { note = it },
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
-                                ),
-                                modifier = Modifier.fillMaxWidth(),
-                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary)
+                        if (note.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.review_note_placeholder),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        BasicTextField(
+                            value = note,
+                            onValueChange = { note = it },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold,
+                                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
+                            ),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary)
+                        )
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    FilledIconButton(
-                        onClick = onDiscard,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
-                        )
-                    ) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = stringResource(R.string.review_discard_button),
-                            tint = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    val endOdometerKm = if (isOdometerModeEnabled && activeVehicle != null && odometerText.isNotBlank()) {
-                        DistanceFormatter.toKm(odometerValue, distanceUnit)
-                    } else {
-                        null
-                    }
-
-                    FilledIconButton(
-                        onClick = { onApprove(selectedType, activeVehicle, endOdometerKm, note) },
-                        enabled = !isOdometerError,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    ) {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = stringResource(R.string.review_approve_trip),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
+            // Actions: discard and approve, labelled
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val endOdometerKm = if (isOdometerModeEnabled && activeVehicle != null && odometerText.isNotBlank()) {
+                    DistanceFormatter.toKm(odometerValue, distanceUnit)
+                } else {
+                    null
+                }
+                OutlinedButton(
+                    onClick = onDiscard,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                    Text(stringResource(R.string.review_discard_button), maxLines = 1)
+                }
+                Button(
+                    onClick = { onApprove(selectedType, activeVehicle, endOdometerKm, note) },
+                    shapes = ButtonDefaults.shapes(),
+                    enabled = !isOdometerError,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                ) {
+                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                    Text(stringResource(R.string.review_approve_button), maxLines = 1)
                 }
             }
         }
