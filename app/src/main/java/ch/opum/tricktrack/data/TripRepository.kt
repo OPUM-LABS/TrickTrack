@@ -91,20 +91,31 @@ class TripRepository(
         )
     }
 
+    /**
+     * Replaces the data with the backup's. A list the file doesn't have (null: an older backup format, such as the
+     * automatic backups before 2.7.3 with only trips and places) keeps what the app has now; an empty list empties it.
+     */
     suspend fun restoreFullBackup(container: BackupContainer) = runInTransaction {
         // All-or-nothing: if any insert fails, the transaction rolls back and the existing data is kept.
-        // Step A: Clear existing data
-        tripDao.deleteAll()
-        savedPlaceDao.deleteAll()
-        driverDao.deleteAll()
-        companyDao.deleteAll()
-        vehicleDao.deleteAll()
-
-        // Step B: Insert new data from the container
-        container.trips?.let { tripDao.insertAll(it) }
-        container.places?.let { savedPlaceDao.insertAll(it) }
-        container.drivers?.let { driverDao.insertAll(it) }
-        container.companies?.let { companyDao.insertAll(it) }
-        container.vehicles?.let { vehicleDao.insertAll(it) }
+        container.trips?.let {
+            tripDao.deleteAll()
+            tripDao.insertAll(it)
+        }
+        container.places?.let {
+            savedPlaceDao.deleteAll()
+            savedPlaceDao.insertAll(it)
+        }
+        container.drivers?.let {
+            driverDao.deleteAll()
+            driverDao.insertAll(it)
+        }
+        container.companies?.let {
+            companyDao.deleteAll()
+            companyDao.insertAll(it)
+        }
+        container.vehicles?.let {
+            vehicleDao.deleteAll()
+            vehicleDao.insertAll(it)
+        }
     }
 }

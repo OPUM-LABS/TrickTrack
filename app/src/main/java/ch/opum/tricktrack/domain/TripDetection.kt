@@ -1,5 +1,7 @@
 package ch.opum.tricktrack.domain
 
+import ch.opum.tricktrack.ui.TripTrigger
+
 /**
  * Trip detection without Android parts, so it can be unit-tested.
  *
@@ -54,6 +56,53 @@ object TripDetection {
         distanceM >= minTripDistanceM || (interrupted && distanceM >= MIN_INTERRUPTED_TRIP_M)
 
     fun speedKmh(distanceM: Float, seconds: Double): Double = distanceM / seconds * 3.6
+
+    /**
+     * What the service does when the tracking conditions are checked again (app opened, a setting changed, the
+     * schedule started or ended, a Bluetooth device connected or disconnected, the phone restarted).
+     *
+     * [activeTrigger]: the running trip's trigger, null when no trip runs. [bluetoothEnabled] / [autoTrackingEnabled]:
+     * the two triggers in the settings. [deviceConnected]: a selected Bluetooth device (or car mode) is connected.
+     * [scheduleAllows]: the schedule is off, or allows tracking now.
+     *
+     * A running trip only ends when what started it is gone: a manual trip never, a Bluetooth trip when the device
+     * disconnects or the trigger is turned off, an automatic trip when automatic tracking is turned off. Checking
+     * again must not cut a drive in two, and the end of the schedule lets a running trip finish; it only keeps new
+     * trips from starting.
+     */
+    fun trackingDecision(
+        activeTrigger: TripTrigger?,
+        bluetoothEnabled: Boolean,
+        deviceConnected: Boolean,
+        autoTrackingEnabled: Boolean,
+        scheduleAllows: Boolean,
+    ): TrackingDecision {
+        val bluetoothHolds = bluetoothEnabled && deviceConnected
+        return when (activeTrigger) {
+            TripTrigger.MANUAL -> TrackingDecision.KEEP_TRIP
+            TripTrigger.BLUETOOTH -> if (bluetoothHolds) TrackingDecision.KEEP_TRIP else TrackingDecision.STOP_TRIP
+            TripTrigger.AUTOMATIC ->
+                if (autoTrackingEnabled || bluetoothHolds) TrackingDecision.KEEP_TRIP else TrackingDecision.STOP_TRIP
+            null -> when {
+                bluetoothHolds && scheduleAllows -> TrackingDecision.START_BLUETOOTH_TRIP
+                autoTrackingEnabled && scheduleAllows -> TrackingDecision.MONITOR
+                else -> TrackingDecision.STOP_SERVICE
+            }
+        }
+    }
+}
+
+/** Answer of [TripDetection.trackingDecision]. */
+enum class TrackingDecision {
+    /** Leave the running trip alone. */
+    KEEP_TRIP,
+    /** End and save the running trip, then check again. */
+    STOP_TRIP,
+    START_BLUETOOTH_TRIP,
+    /** No trip: wait for movement (automatic tracking). */
+    MONITOR,
+    /** Nothing to track: stop the service. */
+    STOP_SERVICE,
 }
 
 /** Settings the movement check depends on. */
@@ -361,11 +410,14 @@ enum class StillnessTimeout {
     ASK_DRIVER,
     /** The car stood still: end the trip. */
     END_TRIP,
+    /** Still no fixes after the driver was asked and didn't answer: end the trip where the signal was lost. */
+    END_TRIP_SIGNAL_LOST,
 }
 
 /**
  * Tells whether an automatic trip is still moving. The service restarts its stillness countdown on
- * every fix where [StillnessCheck.isMoving] is true; when the countdown runs out, [onTimeout] decides.
+ * every fix where [StillnessCheck.isMoving] is true, so the countdown also runs out when the fixes
+ * stop (GPS lost in a garage or tunnel); then [onTimeout] decides.
  */
 class StillnessDetector(private val meter: DistanceMeter) {
 
@@ -373,10 +425,19 @@ class StillnessDetector(private val meter: DistanceMeter) {
     var lastSpeedKmh: Double = 0.0
         private set
     private var wasMoving = true
+    /** The driver was asked "Still driving?" and no fix came since. */
+    var askedDriver: Boolean = false
+        private set
 
     fun reset() {
         lastSpeedKmh = 0.0
         wasMoving = true
+        askedDriver = false
+    }
+
+    /** The driver answered "Still driving: yes": ask again if the signal stays lost. */
+    fun driverAnswered() {
+        askedDriver = false
     }
 
     /**
@@ -393,6 +454,7 @@ class StillnessDetector(private val meter: DistanceMeter) {
         // Displacement within GPS jitter means standing still.
         val speed = if (distance > TripDetection.JITTER_M && seconds > 0) TripDetection.speedKmh(distance, seconds) else 0.0
         lastSpeedKmh = speed
+        askedDriver = false
         val isMoving = speed > minSpeedKmh
         val result = StillnessCheck(
             speedKmh = speed,
@@ -406,7 +468,12 @@ class StillnessDetector(private val meter: DistanceMeter) {
         return result
     }
 
-    fun onTimeout(msSinceLastFix: Long, stillnessMs: Long, minSpeedKmh: Int): StillnessTimeout =
-        if (msSinceLastFix >= stillnessMs && lastSpeedKmh > minSpeedKmh) StillnessTimeout.ASK_DRIVER
-        else StillnessTimeout.END_TRIP
+    fun onTimeout(msSinceLastFix: Long, stillnessMs: Long, minSpeedKmh: Int): StillnessTimeout = when {
+        msSinceLastFix < stillnessMs || lastSpeedKmh <= minSpeedKmh -> StillnessTimeout.END_TRIP
+        askedDriver -> StillnessTimeout.END_TRIP_SIGNAL_LOST
+        else -> {
+            askedDriver = true
+            StillnessTimeout.ASK_DRIVER
+        }
+    }
 }

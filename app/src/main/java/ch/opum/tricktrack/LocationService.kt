@@ -39,6 +39,7 @@ import ch.opum.tricktrack.domain.MovementDetector
 import ch.opum.tricktrack.domain.SpeedOutcome
 import ch.opum.tricktrack.domain.StillnessDetector
 import ch.opum.tricktrack.domain.StillnessTimeout
+import ch.opum.tricktrack.domain.TrackingDecision
 import ch.opum.tricktrack.domain.TripDetection
 import ch.opum.tricktrack.domain.TripDistanceTracker
 import ch.opum.tricktrack.domain.TripRules
@@ -289,11 +290,25 @@ class LocationService : Service() {
                     stopAutoTripAndSaveForReview()
                 }
             }
+            null -> { // Restarted by Android after it stopped the service (START_STICKY): carry on as before.
+                AppLogger.log("LocationService", "Service restarted by the system. Checking tracking state.")
+                applicationScope.launch {
+                    try {
+                        evaluateTrackingState()
+                    } catch (e: Exception) {
+                        AppLogger.log("LocationService", "Could not resume tracking after restart: ${e.message}")
+                        stopSelf()
+                    }
+                }
+            }
         }
         return START_STICKY
     }
 
     private suspend fun evaluateTrackingState() {
+        // Whatever happens below, the schedule's next start or end wakes the app again.
+        ScheduleAlarm.update(applicationContext, userPreferencesRepository)
+
         // If a manual trip is active, we don't interfere with it.
         if (_isTracking.value && (_currentTripTrigger.value == TripTrigger.MANUAL)) {
             AppLogger.log("LocationService", "Manual trip active, not evaluating automatic/bluetooth state.")
@@ -314,54 +329,60 @@ class LocationService : Service() {
         val activeScheduleTarget = getActiveScheduleTarget()
         val isTrackingAllowed = !isScheduleEnabled || activeScheduleTarget != ScheduleTypeTarget.NONE
 
-        val shouldBluetoothBeActive = isBtTriggerEnabled && isTrackingAllowed
-        val shouldAutoTrackBeActive = isAutoTrackingEnabled && isTrackingAllowed
-
         AppLogger.log("LocationService", "Evaluating tracking state:")
-        AppLogger.log("LocationService", "  shouldBluetoothBeActive: $shouldBluetoothBeActive")
-        AppLogger.log("LocationService", "  shouldAutoTrackBeActive: $shouldAutoTrackBeActive")
+        AppLogger.log("LocationService", "  bluetoothTrigger: $isBtTriggerEnabled, autoTracking: $isAutoTrackingEnabled, scheduleAllows: $isTrackingAllowed")
         if (isScheduleEnabled) AppLogger.log("LocationService", "  activeScheduleTarget: $activeScheduleTarget")
         AppLogger.log("LocationService", "  isAnySelectedDeviceConnected: $isAnySelectedDeviceConnected")
         AppLogger.log("LocationService", "  _isTracking.value (trip active): ${_isTracking.value}")
         AppLogger.log("LocationService", "  isMonitoring (monitoring active): $isMonitoring")
 
-        if (shouldBluetoothBeActive && isAnySelectedDeviceConnected) {
-            // Bluetooth conditions met, start a trip
-            AppLogger.log("LocationService", "Bluetooth conditions met. Starting/Continuing trip.")
-            if (!_isTracking.value) {
+        val activeTrigger = if (_isTracking.value) _currentTripTrigger.value else null
+        val decision = TripDetection.trackingDecision(
+            activeTrigger = activeTrigger,
+            bluetoothEnabled = isBtTriggerEnabled,
+            deviceConnected = isAnySelectedDeviceConnected,
+            autoTrackingEnabled = isAutoTrackingEnabled,
+            scheduleAllows = isTrackingAllowed,
+        )
+        when (decision) {
+            TrackingDecision.KEEP_TRIP ->
+                AppLogger.log("LocationService", "Trip active ($activeTrigger) and its conditions still hold. Continuing trip.")
+            TrackingDecision.STOP_TRIP -> {
+                AppLogger.log("LocationService", "Trip active ($activeTrigger), but its conditions no longer hold. Stopping trip.")
+                stopTripAndPrepareForSummary() // This will call evaluateTrackingState again, which will then decide the next state.
+            }
+            TrackingDecision.START_BLUETOOTH_TRIP -> {
+                AppLogger.log("LocationService", "Bluetooth conditions met. Starting trip.")
                 stopMonitoringInternal() // Stop monitoring if active
                 isBluetoothTriggeredTrip = true
                 _currentTripTrigger.value = TripTrigger.BLUETOOTH
                 startTrip()
             }
-        } else if (_isTracking.value) {
-            // A trip is active (and not manual), but Bluetooth conditions are no longer met.
-            // Or, if it was an auto trip and auto tracking is now disabled.
-            AppLogger.log("LocationService", "Trip active, but conditions no longer met. Stopping trip.")
-            stopTripAndPrepareForSummary() // This will call evaluateTrackingState again, which will then decide the next state.
-        } else if (shouldAutoTrackBeActive) {
-            // Auto tracking conditions met, start monitoring
-            AppLogger.log("LocationService", "Auto tracking enabled. Starting/Continuing monitoring.")
-            if (!isMonitoring) { // Only start monitoring if not already monitoring
-                startMonitoring()
+            TrackingDecision.MONITOR -> {
+                AppLogger.log("LocationService", "Auto tracking enabled. Starting/Continuing monitoring.")
+                if (!isMonitoring) { // Only start monitoring if not already monitoring
+                    startMonitoring()
+                }
             }
-        } else {
-            // No conditions met for either Bluetooth or Auto tracking. Stop everything.
-            AppLogger.log("LocationService", "No tracking conditions met. Stopping all tracking.")
-            stopMonitoring() // This stops the service entirely
+            TrackingDecision.STOP_SERVICE -> {
+                AppLogger.log("LocationService", "No tracking conditions met. Stopping all tracking.")
+                stopMonitoring() // This stops the service entirely
+            }
         }
     }
 
-    private suspend fun getActiveScheduleTarget(): ScheduleTypeTarget {
+    private suspend fun getActiveScheduleTarget(at: Calendar = Calendar.getInstance()): ScheduleTypeTarget {
         if (!userPreferencesRepository.isScheduleEnabled.first()) {
             val isBusinessDefault = userPreferencesRepository.defaultIsBusiness.first()
             return if (isBusinessDefault) ScheduleTypeTarget.BUSINESS else ScheduleTypeTarget.PERSONAL
         }
-        return TripRules.activeScheduleTarget(true, userPreferencesRepository.scheduleSettings.first(), Calendar.getInstance())
+        return TripRules.activeScheduleTarget(true, userPreferencesRepository.scheduleSettings.first(), at)
     }
 
-    /** "Business" or "Personal" for a trip recorded now, from the schedule or the default type. */
-    private suspend fun currentTripType(): String = when (getActiveScheduleTarget()) {
+    /** "Business" or "Personal" for a trip that started at [start], from the schedule or the default type. */
+    private suspend fun tripTypeAt(start: Date?): String = when (
+        getActiveScheduleTarget(Calendar.getInstance().apply { if (start != null) time = start })
+    ) {
         ScheduleTypeTarget.BUSINESS -> "Business"
         ScheduleTypeTarget.PERSONAL -> "Personal"
         ScheduleTypeTarget.NONE -> if (userPreferencesRepository.defaultIsBusiness.first()) "Business" else "Personal"
@@ -811,14 +832,20 @@ class LocationService : Service() {
             val minSpeedValue = userPreferencesRepository.minSpeed.first()
 
             withContext(Dispatchers.Main) {
-                // Not in a stillness countdown yet: start one. Every fix that shows the car moving
-                // cancels it, so it only runs out after standing still for the whole time.
-                if (stillnessTimer == null) {
-                    startStillnessTimer(stillnessTimerValue)
-                }
+                // A fix that arrives after the trip ended must not start a countdown for it.
+                if (!_isTracking.value || _currentTripTrigger.value != TripTrigger.AUTOMATIC) return@withContext
 
-                val reference = previous ?: tripTracker.start ?: return@withContext
+                val reference = previous ?: tripTracker.start
+                if (reference == null) {
+                    if (stillnessTimer == null) startStillnessTimer(stillnessTimerValue)
+                    return@withContext
+                }
+                val wasAskingDriver = stillnessDetector.askedDriver
                 val check = stillnessDetector.check(reference, fix, prevLocationTime, now, minSpeedValue)
+                if (wasAskingDriver) {
+                    AppLogger.log("LocationService", "GPS signal back. Withdrawing the 'Still driving?' question.")
+                    notificationManager.cancel(2)
+                }
 
                 // Logging only: while driving the timer is restarted on every fix, so log the
                 // transitions and the slow fixes (which decide when the trip ends), not every fix.
@@ -842,9 +869,11 @@ class LocationService : Service() {
                     )
                 }
 
-                if (check.isMoving) {
-                    stillnessTimer?.cancel()
-                    stillnessTimer = null // A new timer will start on the next location update.
+                // The countdown starts again on every fix that shows the car moving, so it runs out
+                // after standing still for the whole time, or when the fixes stop (signal lost).
+                // Slow fixes leave a running countdown alone.
+                if (check.isMoving || stillnessTimer == null || wasAskingDriver) {
+                    startStillnessTimer(stillnessTimerValue)
                 }
             }
         }
@@ -872,7 +901,7 @@ class LocationService : Service() {
                     routePolyline = polyline,
                     trigger = triggerName,
                     vehicleId = defaultVehicleId,
-                    type = currentTripType(),
+                    type = tripTypeAt(Date(startTime)),
                     lastUpdated = now
                 )
                 ActiveTripCheckpointManager.saveCheckpoint(applicationContext, checkpoint)
@@ -898,10 +927,19 @@ class LocationService : Service() {
                         StillnessTimeout.ASK_DRIVER -> {
                             AppLogger.log("LocationService", "Stillness timer finished but signal might be lost. Asking user.")
                             showStillDrivingNotification()
+                            // Without an answer or a new fix, the trip ends when this runs out too.
+                            withContext(Dispatchers.Main) {
+                                startStillnessTimer(maxOf(stillnessMs, SIGNAL_LOST_GRACE_MS))
+                            }
                         }
                         StillnessTimeout.END_TRIP -> {
                             AppLogger.log("LocationService", "Stillness timer finished, stopping auto trip.")
                             stopAutoTripAndSaveForReview()
+                        }
+                        StillnessTimeout.END_TRIP_SIGNAL_LOST -> {
+                            AppLogger.log("LocationService", "No GPS signal and no answer. Ending auto trip at the last fix.")
+                            notificationManager.cancel(2)
+                            stopAutoTripAndSaveForReview(endAtLastFix = true)
                         }
                     }
                 }
@@ -974,13 +1012,13 @@ class LocationService : Service() {
         }
     }
 
-    private fun stopAutoTripAndSaveForReview() {
+    private fun stopAutoTripAndSaveForReview(endAtLastFix: Boolean = false) {
         AppLogger.log("LocationService", "Stopping automatic trip and saving for review.")
         _isTracking.value = false
         stillnessTimer?.cancel()
         stillnessTimer = null
         applicationScope.launch {
-            saveTrip()
+            saveTrip(endAtLastFix = endAtLastFix)
             evaluateTrackingState() // Re-evaluate state after trip ends
         }
     }
@@ -1003,7 +1041,8 @@ class LocationService : Service() {
         }
     }
 
-    private suspend fun saveTrip(stopReason: String? = null) {
+    /** [endAtLastFix]: the trip ends at its last GPS fix (signal lost), not now. */
+    private suspend fun saveTrip(stopReason: String? = null, endAtLastFix: Boolean = false) {
         // Taken first: a new trip may start while this one is geocoded.
         val recorded = tripTracker.snapshot()
         val recordedStartDate = tripStartDate ?: Date()
@@ -1052,7 +1091,7 @@ class LocationService : Service() {
             )
 
             val defaultVehicleId = userPreferencesRepository.defaultVehicleId.first().takeIf { it != -1 }
-            val tripType = currentTripType()
+            val tripType = tripTypeAt(recordedStartDate)
 
             val isConfirmed = false // All live-tracked trips require review before confirmation
             val encodedPolyline = encodeRoute(recorded.route)
@@ -1066,7 +1105,8 @@ class LocationService : Service() {
                 type = tripType,
                 description = "",
                 date = recordedStartDate,
-                endDate = System.currentTimeMillis(),
+                endDate = recorded.last?.timeMs?.takeIf { endAtLastFix && it > recordedStartDate.time }
+                    ?: System.currentTimeMillis(),
                 isConfirmed = isConfirmed,
                 startLat = startLocation?.lat,
                 startLon = startLocation?.lon,
@@ -1155,6 +1195,7 @@ class LocationService : Service() {
 
     private suspend fun restartStillnessTimer() {
         notificationManager.cancel(2)
+        stillnessDetector.driverAnswered()
         val stillnessTimerValue = userPreferencesRepository.stillnessTimer.first() * 1000L
         withContext(Dispatchers.Main) {
             startStillnessTimer(stillnessTimerValue)
@@ -1193,6 +1234,8 @@ class LocationService : Service() {
         const val STOP_REASON_SERVICE_STOPPED = "SERVICE_STOPPED"
 
         private const val GPS_ELEVATION_TIMEOUT_MS = 60_000L
+        /** After "Still driving?" goes unanswered with no GPS fix, the trip ends after this long. */
+        private const val SIGNAL_LOST_GRACE_MS = 10 * 60_000L
         private const val QUIET_LOG_INTERVAL_MS = 10 * 60_000L
         private const val TRIP_LOG_DISTANCE_M = 1_000.0
         private const val TRIP_LOG_INTERVAL_MS = 2 * 60_000L

@@ -1,5 +1,6 @@
 package ch.opum.tricktrack.domain
 
+import ch.opum.tricktrack.ui.TripTrigger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -341,6 +342,25 @@ class StillnessDetectorTest {
     }
 
     @Test
+    fun timeout_endsTheTripWhenTheDriverDoesNotAnswerAndTheSignalStaysLost() {
+        val d = StillnessDetector(flatMeter)
+        d.check(fix(0.0, 0.0), fix(5 * perSecond(80.0), 5.0), 0, 0, 10)
+        assertEquals(StillnessTimeout.ASK_DRIVER, d.onTimeout(msSinceLastFix = 300_000, stillnessMs = 300_000, minSpeedKmh = 10))
+        assertEquals(StillnessTimeout.END_TRIP_SIGNAL_LOST, d.onTimeout(msSinceLastFix = 900_000, stillnessMs = 300_000, minSpeedKmh = 10))
+    }
+
+    @Test
+    fun timeout_asksAgainAfterAFixOrAnAnswer() {
+        val d = StillnessDetector(flatMeter)
+        d.check(fix(0.0, 0.0), fix(5 * perSecond(80.0), 5.0), 0, 0, 10)
+        d.onTimeout(msSinceLastFix = 300_000, stillnessMs = 300_000, minSpeedKmh = 10)
+        d.driverAnswered()
+        assertEquals(StillnessTimeout.ASK_DRIVER, d.onTimeout(msSinceLastFix = 600_000, stillnessMs = 300_000, minSpeedKmh = 10))
+        d.check(fix(0.0, 0.0), fix(5 * perSecond(80.0), 5.0), 0, 0, 10)
+        assertFalse(d.askedDriver)
+    }
+
+    @Test
     fun resetForgetsTheLastSpeed() {
         val d = StillnessDetector(flatMeter)
         d.check(fix(0.0, 0.0), fix(5 * perSecond(80.0), 5.0), 0, 0, 10)
@@ -361,5 +381,57 @@ class TripSaveRuleTest {
     fun interruptedTripsAreKeptFrom50Metres() {
         assertTrue(TripDetection.shouldSaveTrip(50.0, minTripDistanceM = 500, interrupted = true))
         assertFalse(TripDetection.shouldSaveTrip(49.0, minTripDistanceM = 500, interrupted = true))
+    }
+}
+
+class TrackingDecisionTest {
+
+    private fun decide(
+        trigger: TripTrigger?,
+        bluetooth: Boolean = false,
+        connected: Boolean = false,
+        auto: Boolean = true,
+        schedule: Boolean = true,
+    ) = TripDetection.trackingDecision(trigger, bluetooth, connected, auto, schedule)
+
+    @Test
+    fun checkingAgainKeepsARunningAutomaticTrip() {
+        // App opened, a setting changed, a headset connected: the drive goes on.
+        assertEquals(TrackingDecision.KEEP_TRIP, decide(TripTrigger.AUTOMATIC))
+        assertEquals(TrackingDecision.KEEP_TRIP, decide(TripTrigger.AUTOMATIC, bluetooth = true, connected = true))
+    }
+
+    @Test
+    fun theEndOfTheScheduleLetsARunningTripFinish() {
+        assertEquals(TrackingDecision.KEEP_TRIP, decide(TripTrigger.AUTOMATIC, schedule = false))
+        assertEquals(TrackingDecision.KEEP_TRIP, decide(TripTrigger.BLUETOOTH, bluetooth = true, connected = true, schedule = false))
+    }
+
+    @Test
+    fun automaticTripEndsWhenAutomaticTrackingIsTurnedOff() {
+        assertEquals(TrackingDecision.STOP_TRIP, decide(TripTrigger.AUTOMATIC, auto = false))
+    }
+
+    @Test
+    fun bluetoothTripEndsWhenTheDeviceDisconnectsOrTheTriggerIsOff() {
+        assertEquals(TrackingDecision.STOP_TRIP, decide(TripTrigger.BLUETOOTH, bluetooth = true, connected = false))
+        assertEquals(TrackingDecision.STOP_TRIP, decide(TripTrigger.BLUETOOTH, bluetooth = false, connected = true))
+    }
+
+    @Test
+    fun manualTripIsNeverEndedByTheCheck() {
+        assertEquals(TrackingDecision.KEEP_TRIP, decide(TripTrigger.MANUAL, auto = false, schedule = false))
+    }
+
+    @Test
+    fun withoutATripTheCheckStartsBluetoothMonitorsOrStops() {
+        assertEquals(TrackingDecision.START_BLUETOOTH_TRIP, decide(null, bluetooth = true, connected = true))
+        assertEquals(TrackingDecision.MONITOR, decide(null))
+        assertEquals(TrackingDecision.STOP_SERVICE, decide(null, auto = false))
+    }
+
+    @Test
+    fun outsideTheScheduleNoNewTripStarts() {
+        assertEquals(TrackingDecision.STOP_SERVICE, decide(null, bluetooth = true, connected = true, schedule = false))
     }
 }

@@ -70,6 +70,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.opum.tricktrack.R
+import ch.opum.tricktrack.util.DecimalInput
+import ch.opum.tricktrack.util.OdometerInput
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.background
 import ch.opum.tricktrack.ui.ConnectedChoiceRow
@@ -494,9 +496,9 @@ fun AddSimpleItemBottomSheet(
                 Spacer(modifier = Modifier.height(8.dp))
                 TextField(
                     value = odometer,
-                    onValueChange = { 
-                        if (it.length <= 8 && it.all { char -> char.isDigit() }) {
-                            odometer = it 
+                    onValueChange = {
+                        if (OdometerInput.isValidInput(it)) {
+                            odometer = it
                         }
                     },
                     label = { Text(stringResource(R.string.odometer_label)) },
@@ -547,7 +549,7 @@ fun AddSimpleItemBottomSheet(
                     onClick = {
                         scope.launch { sheetState.hide() }.invokeOnCompletion {
                             if (!sheetState.isVisible) {
-                                onAdd(text, if (isVehicle) subtitle else null, if (isVehicle) brand else null, odometer.toDoubleOrNull() ?: 0.0)
+                                onAdd(text, if (isVehicle) subtitle else null, if (isVehicle) brand else null, DecimalInput.parse(odometer) ?: 0.0)
                             }
                         }
                     },
@@ -572,9 +574,9 @@ fun EditSimpleItemBottomSheet(
     var text by remember(item) { mutableStateOf(item.title) }
     var subtitle by remember(item) { mutableStateOf(item.subtitle ?: "") }
     var brand by remember { mutableStateOf(item.brand ?: "") }
-    var odometer by remember(item) { mutableStateOf(if (item.odometer > 0) item.odometer.toLong().toString() else "") }
-
     val distanceUnit by viewModel?.distanceUnit?.collectAsStateWithLifecycle() ?: rememberSaveable { mutableStateOf(ch.opum.tricktrack.data.DistanceUnit.KM) }
+    // item.odometer is in km; the field shows the app's unit and keeps the exact reading until edited.
+    var odometer by remember(item, distanceUnit) { mutableStateOf(if (item.odometer > 0) OdometerInput.format(item.odometer, distanceUnit) else "") }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -639,9 +641,9 @@ fun EditSimpleItemBottomSheet(
                 Spacer(modifier = Modifier.height(8.dp))
                 TextField(
                     value = odometer,
-                    onValueChange = { 
-                        if (it.length <= 8 && it.all { char -> char.isDigit() }) {
-                            odometer = it 
+                    onValueChange = {
+                        if (OdometerInput.isValidInput(it)) {
+                            odometer = it
                         }
                     },
                     label = { Text(stringResource(R.string.odometer_label)) },
@@ -692,7 +694,7 @@ fun EditSimpleItemBottomSheet(
                     onClick = {
                         scope.launch { sheetState.hide() }.invokeOnCompletion {
                             if (!sheetState.isVisible) {
-                                onSave(item.copy(title = text, subtitle = if (isVehicle) subtitle else null, brand = if (isVehicle) brand else null, odometer = odometer.toDoubleOrNull() ?: 0.0))
+                                onSave(item.copy(title = text, subtitle = if (isVehicle) subtitle else null, brand = if (isVehicle) brand else null, odometer = OdometerInput.resolve(odometer, item.odometer, distanceUnit) ?: 0.0))
                             }
                         }
                     },

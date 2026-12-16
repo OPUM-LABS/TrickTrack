@@ -418,16 +418,10 @@ class FavouritesViewModel(
         }
     }
 
+    /** [vehicle]'s reading is in km (the edit sheet converts it from the app's unit). */
     fun updateVehicle(vehicle: VehicleEntity) {
         viewModelScope.launch {
-            // Check if we need to convert anything here? 
-            // In the UI, currentOdometer is set from the SimpleItem which was in active unit
-            // So we need to convert it back to KM.
-            val unit = distanceUnit.first()
-            val convertedVehicle = vehicle.copy(
-                currentOdometer = DistanceFormatter.toKm(vehicle.currentOdometer, unit)
-            )
-            vehicleDao.update(convertedVehicle)
+            vehicleDao.update(vehicle)
         }
     }
 

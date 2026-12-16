@@ -19,6 +19,7 @@ import ch.opum.tricktrack.data.repository.FavouritesRepository
 import ch.opum.tricktrack.domain.PendingAddressResolver
 import ch.opum.tricktrack.domain.TripActions
 import ch.opum.tricktrack.domain.TripRules
+import ch.opum.tricktrack.util.DecimalInput
 import ch.opum.tricktrack.util.DistanceFormatter
 import ch.opum.tricktrack.util.PolylineUtils
 import kotlinx.coroutines.flow.SharingStarted
@@ -123,7 +124,7 @@ class TripEditViewModel(
                 val roadPoints = distanceRepository.getOsrmRouteGeometry(startCoords.first, startCoords.second, endCoords.first, endCoords.second)
                 val encodedPolyline = roadPoints?.takeIf { it.isNotEmpty() }?.let { PolylineUtils.encode(it) }
 
-                distanceInput = "%.2f".format(DistanceFormatter.convert(distance, prefs.distanceUnit.first()))
+                distanceInput = DecimalInput.format(DistanceFormatter.convert(distance, prefs.distanceUnit.first()))
                 onSuccess?.invoke(distance, startCoords.first, startCoords.second, endCoords.first, endCoords.second, encodedPolyline)
             } catch (e: Exception) {
                 Log.e("TripEditViewModel", "Error calculating distance", e)

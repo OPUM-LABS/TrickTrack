@@ -4,6 +4,7 @@ package ch.opum.tricktrack.data
 
 import android.content.Context
 import android.os.Build
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -15,6 +16,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.preferencesDataStore
+import ch.opum.tricktrack.util.DecimalInput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -32,9 +34,38 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "user_preferences",
     // Moves the server URLs out of the old SharedPreferences file once; the old file is deleted when empty.
     produceMigrations = { context ->
-        listOf(SharedPreferencesMigration(context, AppPreferences.LEGACY_FILE, AppPreferences.LEGACY_KEYS))
+        listOf(
+            SharedPreferencesMigration(context, AppPreferences.LEGACY_FILE, AppPreferences.LEGACY_KEYS),
+            ExpenseRateUnitMigration,
+        )
     }
 )
+
+/**
+ * Up to 2.7.2 the settings showed the expense rate as "per mi" in miles but stored and used it per km. Since then it
+ * is shown per mile and converted. Runs once: a rate typed in miles mode was meant per mile, so it is converted to
+ * per km, which keeps what the user typed on screen and corrects the costs.
+ */
+private object ExpenseRateUnitMigration : DataMigration<Preferences> {
+    private val RATE = floatPreferencesKey("expense_rate_per_km")
+    private val UNIT = stringPreferencesKey("distance_unit")
+    private val DONE = booleanPreferencesKey("expense_rate_unit_migrated")
+
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean = currentData[DONE] != true
+
+    override suspend fun migrate(currentData: Preferences): Preferences {
+        val prefs = currentData.toMutablePreferences()
+        val unit = prefs[UNIT]?.let { name -> DistanceUnit.entries.firstOrNull { it.name == name } } ?: DistanceUnit.KM
+        val rate = prefs[RATE]
+        if (rate != null && unit != DistanceUnit.KM) {
+            prefs[RATE] = DecimalInput.ratePerKm(rate.toDouble(), unit).toFloat()
+        }
+        prefs[DONE] = true
+        return prefs.toPreferences()
+    }
+
+    override suspend fun cleanUp() = Unit
+}
 
 class UserPreferencesRepository(private val context: Context) {
 

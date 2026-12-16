@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.opum.tricktrack.R
+import ch.opum.tricktrack.domain.TripRules
 import ch.opum.tricktrack.ui.TripTypeToggle
 import ch.opum.tricktrack.ui.TripType
 import ch.opum.tricktrack.data.CarBrandHelper
@@ -99,6 +100,7 @@ import ch.opum.tricktrack.ui.TimePickerDialog
 import ch.opum.tricktrack.ui.TripEditViewModel
 import ch.opum.tricktrack.ui.clearFocusOnTap
 import ch.opum.tricktrack.ui.place.FavouritesViewModel
+import ch.opum.tricktrack.util.DecimalInput
 import ch.opum.tricktrack.util.DistanceFormatter
 import ch.opum.tricktrack.util.OdometerInput
 import java.text.SimpleDateFormat
@@ -255,7 +257,7 @@ fun EditTripDialog(
         trip?.let {
             val dist = it.gpsDistance ?: it.distance
             val converted = DistanceFormatter.convert(dist, distanceUnit)
-            distanceText = "%.2f".format(converted)
+            distanceText = DecimalInput.format(converted)
         }
     }
 
@@ -284,20 +286,18 @@ fun EditTripDialog(
 
     if (showDatePicker.value) {
         val datePickerState =
-            rememberDatePickerState(initialSelectedDateMillis = selectedStartDate.value.timeInMillis)
+            rememberDatePickerState(initialSelectedDateMillis = TripRules.utcMidnightOf(selectedStartDate.value))
         DatePickerDialog(
             onDismissRequest = { showDatePicker.value = false },
             confirmButton = {
                 Button(
                     onClick = {
+                        // Only the day changes; the start and end times stay.
                         datePickerState.selectedDateMillis?.let { dateMillis ->
-                            val newCal = Calendar.getInstance().apply { timeInMillis = dateMillis }
-                            selectedStartDate.value.apply {
-                                timeInMillis = newCal.timeInMillis
-                            }
-                            selectedEndDate.value.apply {
-                                timeInMillis = newCal.timeInMillis
-                            }
+                            val newStart = TripRules.onPickedDate(selectedStartDate.value, dateMillis)
+                            val end = selectedEndDate.value
+                            selectedStartDate.value = newStart
+                            selectedEndDate.value = TripRules.endAt(newStart, end[Calendar.HOUR_OF_DAY], end[Calendar.MINUTE], end[Calendar.SECOND])
                         }
                         showDatePicker.value = false
                     }
@@ -325,8 +325,13 @@ fun EditTripDialog(
             title = stringResource(R.string.start_time_label),
             confirmButton = {
                 Button(onClick = {
-                    selectedStartDate.value[Calendar.HOUR_OF_DAY] = timePickerState.hour
-                    selectedStartDate.value[Calendar.MINUTE] = timePickerState.minute
+                    val newStart = (selectedStartDate.value.clone() as Calendar).apply {
+                        set(Calendar.HOUR_OF_DAY, timePickerState.hour)
+                        set(Calendar.MINUTE, timePickerState.minute)
+                    }
+                    val end = selectedEndDate.value
+                    selectedStartDate.value = newStart
+                    selectedEndDate.value = TripRules.endAt(newStart, end[Calendar.HOUR_OF_DAY], end[Calendar.MINUTE], end[Calendar.SECOND])
                     showStartTimePicker.value = false
                 }) {
                     Text(stringResource(R.string.button_ok))
@@ -353,8 +358,8 @@ fun EditTripDialog(
             title = stringResource(R.string.end_time_label),
             confirmButton = {
                 Button(onClick = {
-                    selectedEndDate.value[Calendar.HOUR_OF_DAY] = timePickerState.hour
-                    selectedEndDate.value[Calendar.MINUTE] = timePickerState.minute
+                    // Before the start time means the next day (a trip over midnight).
+                    selectedEndDate.value = TripRules.endAt(selectedStartDate.value, timePickerState.hour, timePickerState.minute)
                     showEndTimePicker.value = false
                 }) {
                     Text(stringResource(R.string.button_ok))
@@ -983,7 +988,7 @@ fun EditTripDialog(
                     }
                 }
                 if (expenseTrackingEnabled && distanceText.isNotBlank()) {
-                    val dist = distanceText.toDoubleOrNull() ?: 0.0
+                    val dist = DecimalInput.parse(distanceText) ?: 0.0
                     val distKm = DistanceFormatter.toKm(dist, distanceUnit)
                     val tripCost = distKm.toFloat() * expenseRatePerKm
                     Column(
@@ -1126,7 +1131,7 @@ fun EditTripDialog(
                                 (endOdoKm - effectiveStartOdoKm).coerceAtLeast(0.0)
                             }
                         } else {
-                            val inputDistance = distanceText.toDoubleOrNull()
+                            val inputDistance = DecimalInput.parse(distanceText)
                             inputDistance?.let { DistanceFormatter.toKm(it, distanceUnit) }
                         }
 

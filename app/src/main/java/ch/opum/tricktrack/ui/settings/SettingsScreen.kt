@@ -146,6 +146,7 @@ import ch.opum.tricktrack.ui.components.ColorPickerDialog
 import ch.opum.tricktrack.ui.components.ExpandableSettingsGroup
 import ch.opum.tricktrack.ui.components.SettingHelpBox
 import ch.opum.tricktrack.ui.troubleshooting.TroubleshootingViewModel
+import ch.opum.tricktrack.util.DecimalInput
 import ch.opum.tricktrack.util.DistanceFormatter
 import ch.opum.tricktrack.data.VehicleEntity
 import kotlinx.coroutines.launch
@@ -1359,13 +1360,15 @@ fun SettingsScreen(
                     }
 
                     if (expenseTrackingEnabled) {
-                        var localRate by remember { mutableStateOf(String.format(Locale.getDefault(), "%.2f", expenseRatePerKm)) }
-                        var localCurrency by remember(expenseCurrency) { mutableStateOf(expenseCurrency) }
                         val distanceUnit by viewModel.distanceUnit.collectAsStateWithLifecycle()
+                        // Stored per km; shown and typed per the app's unit (per mile in miles).
+                        val shownRate = DecimalInput.format(DecimalInput.ratePerUnit(expenseRatePerKm.toDouble(), distanceUnit))
+                        var localRate by remember { mutableStateOf(shownRate) }
+                        var localCurrency by remember(expenseCurrency) { mutableStateOf(expenseCurrency) }
                         val rateUnitLabel = DistanceFormatter.getUnitSuffix(distanceUnit)
 
-                        LaunchedEffect(expenseRatePerKm) {
-                            localRate = String.format(Locale.getDefault(), "%.2f", expenseRatePerKm)
+                        LaunchedEffect(shownRate) {
+                            localRate = shownRate
                         }
 
                         Row(
@@ -1377,14 +1380,21 @@ fun SettingsScreen(
                                 value = localRate,
                                 onValueChange = { localRate = it },
                                 label = { Text(stringResource(R.string.settings_expense_rate_label, rateUnitLabel), maxLines = 1, modifier = Modifier.basicMarquee()) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier
                                     .weight(0.62f)
                                     .onFocusChanged { focusState ->
                                         if (!focusState.isFocused) {
-                                            val rate = localRate.toFloatOrNull() ?: 0f
-                                            localRate = String.format(Locale.getDefault(), "%.2f", rate)
-                                            viewModel.setExpenseRate(rate)
+                                            // Saved only when edited, so the conversion never drifts.
+                                            if (localRate != shownRate) {
+                                                val rate = DecimalInput.parse(localRate)
+                                                if (rate == null || rate < 0) {
+                                                    localRate = shownRate
+                                                } else {
+                                                    localRate = DecimalInput.format(rate)
+                                                    viewModel.setExpenseRate(DecimalInput.ratePerKm(rate, distanceUnit).toFloat())
+                                                }
+                                            }
                                         }
                                     },
                                 isFilled = true

@@ -7,6 +7,7 @@ import ch.opum.tricktrack.data.DistanceUnit
 import ch.opum.tricktrack.data.TripWithVehicle
 import ch.opum.tricktrack.logging.AppLogger
 import ch.opum.tricktrack.ui.PdfGenerator
+import ch.opum.tricktrack.util.DistanceFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -71,7 +72,11 @@ class TripExporter(private val context: Context) {
 /** The CSV text of an export. No Android classes, so unit tests can check it. */
 object TripCsv {
 
-    /** Numbers always use a decimal point: a decimal comma (German, French, Italian) would split the column. */
+    /**
+     * Numbers always use a decimal point: a decimal comma (German, French, Italian) would split the column.
+     * Distances are in the app's unit, named in the header; expenses use the rate per km, so they are the same in
+     * every unit.
+     */
     fun build(trips: List<TripWithVehicle>, options: ExportOptions): String {
         val columns = options.columns
         val includeExpenses = options.isExpenseEnabled
@@ -85,7 +90,7 @@ object TripCsv {
             if ("TIME" in columns) { add("Start time"); add("End time") }
             if ("START_LOCATION" in columns) add("Start Location")
             if ("END_LOCATION" in columns) add("End Location")
-            if ("DISTANCE" in columns) add("Distance")
+            if ("DISTANCE" in columns) add("Distance (${DistanceFormatter.getUnitSuffix(options.distanceUnit)})")
             if ("TYPE" in columns) add("Type")
             if (includeExpenses) add("Expenses")
             if (options.includeDriver) add("Driver")
@@ -101,7 +106,7 @@ object TripCsv {
                 if ("TIME" in columns) { add(timeFormat.format(trip.date)); add(timeFormat.format(Date(trip.endDate))) }
                 if ("START_LOCATION" in columns) add(escape(trip.startLoc))
                 if ("END_LOCATION" in columns) add(escape(trip.endLoc))
-                if ("DISTANCE" in columns) add("%.2f".format(Locale.ROOT, distance))
+                if ("DISTANCE" in columns) add("%.2f".format(Locale.ROOT, DistanceFormatter.convert(distance, options.distanceUnit)))
                 if ("TYPE" in columns) add(trip.type)
                 if (includeExpenses) add("%.2f".format(Locale.ROOT, distance * options.expenseRate))
                 if (options.includeDriver) add(escape(options.driverName))

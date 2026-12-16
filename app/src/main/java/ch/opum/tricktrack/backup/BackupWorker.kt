@@ -19,6 +19,7 @@ import ch.opum.tricktrack.R
 import ch.opum.tricktrack.TripApplication
 import ch.opum.tricktrack.data.dataStore
 import ch.opum.tricktrack.logging.AppLogger
+import com.google.gson.Gson
 import kotlinx.coroutines.flow.first
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -83,34 +84,36 @@ class BackupWorker(
             return Result.success()
         }
 
-        val backupManager = BackupManager()
         val tripRepository = application.repository
         val userPreferencesRepository = application.userPreferencesRepository
 
         try {
-            val trips = tripRepository.getTripsForBackup()
-            val settings = userPreferencesRepository.getAllPreferences()
-            val places = tripRepository.getSavedPlacesList()
-            val backupJson = backupManager.createBackupJson(trips, settings, places)
+            // Same format as the manual backup (trips, places, drivers, companies, vehicles), so restoring an
+            // automatic backup brings everything back.
+            val backupJson = Gson().toJson(tripRepository.getAllDataForBackup())
 
             val backupDir = DocumentFile.fromTreeUri(application, backupFolderUriString.toUri())
             if (backupDir != null && backupDir.canWrite()) {
                 val timeStamp = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.getDefault()).format(Date())
-                val fileName = "tricktrack-backup_$timeStamp.json"
+                val fileName = "${BackupFiles.PREFIX}$timeStamp.json"
                 val backupFile = backupDir.createFile("application/json", fileName)
 
                 if (backupFile != null) {
-                    application.contentResolver.openOutputStream(backupFile.uri)?.use {
+                    val written = application.contentResolver.openOutputStream(backupFile.uri)?.use {
                         it.write(backupJson.toByteArray())
+                        true
+                    } ?: false
+                    if (!written) {
+                        AppLogger.log("BackupWorker", "Could not open the new backup file for writing.")
+                        backupFile.delete()
+                        showBackupNotification(false)
+                        return Result.failure()
                     }
 
-                    // Housekeeping: Keep at most 5 recent backups
-                    val backups = backupDir.listFiles().sortedBy { it.lastModified() }
-                    if (backups.size > 5) {
-                        for (i in 0 until backups.size - 5) {
-                            backups[i].delete()
-                        }
-                    }
+                    // Housekeeping: keep the newest automatic backups. Other files in the folder are left alone.
+                    val files = backupDir.listFiles().filter { it.isFile }
+                    val names = BackupFiles.toDelete(files.map { it.name to it.lastModified() }).toSet()
+                    files.filter { it.name in names }.forEach { it.delete() }
                     userPreferencesRepository.setLastAutoBackupTimestamp(nowMs)
                     showBackupNotification(true)
                     return Result.success()

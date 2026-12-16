@@ -66,6 +66,7 @@ import ch.opum.tricktrack.ui.ClearableTextField
 import ch.opum.tricktrack.ui.settings.SettingsViewModel
 import ch.opum.tricktrack.ui.clearFocusOnTap
 import ch.opum.tricktrack.ui.place.FavouritesViewModel
+import ch.opum.tricktrack.util.DecimalInput
 
 enum class OnboardingStep {
     WELCOME,                // Step 0: Welcome, Logo, App Description & 3-Step Overview
@@ -843,7 +844,7 @@ fun AddFavouritesStep(
                         favouritesViewModel.addCompany(companyName)
                     }
                     if (licensePlate.isNotBlank()) {
-                        val odoDouble = initialOdometer.toDoubleOrNull() ?: 0.0
+                        val odoDouble = DecimalInput.parse(initialOdometer) ?: 0.0
                         favouritesViewModel.addVehicle(
                             licensePlate = licensePlate,
                             carModel = carModel.ifBlank { null },

@@ -14,6 +14,7 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import java.util.Calendar
 import java.util.Date
+import java.util.TimeZone
 
 /**
  * The rules for trips that don't need Android: filtering, grouping by day, the odometer chain, merging, approving and
@@ -342,5 +343,69 @@ object TripRules {
             !currentTime.isBefore(startTime) || !currentTime.isAfter(endTime)
         }
         return if (isWithinTime) settings.insideTarget else settings.outsideTarget
+    }
+
+    /**
+     * The next time the schedule turns tracking on or off (its target changes from or to "Do not track"), within the
+     * coming week, or null when it never changes. A schedule's end minute still counts as inside, so the change comes
+     * one minute later.
+     */
+    fun nextTrackingWindowChange(settings: ScheduleSettings, now: Calendar): Calendar? {
+        fun allows(at: Calendar) = activeScheduleTarget(true, settings, at) != ScheduleTypeTarget.NONE
+        val allowedNow = allows(now)
+        val candidates = mutableListOf<Calendar>()
+        for (offset in 0..7) {
+            val day = (now.clone() as Calendar).apply {
+                add(Calendar.DAY_OF_MONTH, offset)
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val times = buildList {
+                add(0 to 0)
+                add(settings.globalStartHour to settings.globalStartMinute)
+                add(settings.globalEndHour to settings.globalEndMinute + 1)
+                settings.dailySchedules.values.forEach {
+                    add(it.startHour to it.startMinute)
+                    add(it.endHour to it.endMinute + 1)
+                }
+            }
+            times.forEach { (h, m) ->
+                candidates += (day.clone() as Calendar).apply {
+                    add(Calendar.HOUR_OF_DAY, h)
+                    add(Calendar.MINUTE, m)
+                }
+            }
+        }
+        return candidates.filter { it.after(now) }.sortedBy { it.timeInMillis }.firstOrNull { allows(it) != allowedNow }
+    }
+
+    /**
+     * Material's DatePicker works in UTC midnights. [utcMidnightOf] turns a local time into the value it shows as
+     * that local day, and [onPickedDate] puts the picked day into [local], keeping its time of day.
+     */
+    fun utcMidnightOf(local: Calendar): Long = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        clear()
+        set(local[Calendar.YEAR], local[Calendar.MONTH], local[Calendar.DAY_OF_MONTH])
+    }.timeInMillis
+
+    fun onPickedDate(local: Calendar, pickedUtcMillis: Long): Calendar {
+        val picked = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = pickedUtcMillis }
+        return (local.clone() as Calendar).apply {
+            set(picked[Calendar.YEAR], picked[Calendar.MONTH], picked[Calendar.DAY_OF_MONTH])
+        }
+    }
+
+    /**
+     * A trip's end at [hour]:[minute] (and [second]): on the start's day, or the next day when that time of day is before
+     * the start's (a trip over midnight). Times are compared to the minute, as the sheet shows them.
+     */
+    fun endAt(start: Calendar, hour: Int, minute: Int, second: Int = 0): Calendar = (start.clone() as Calendar).apply {
+        set(Calendar.HOUR_OF_DAY, hour)
+        set(Calendar.MINUTE, minute)
+        set(Calendar.SECOND, second)
+        set(Calendar.MILLISECOND, 0)
+        if (hour * 60 + minute < start[Calendar.HOUR_OF_DAY] * 60 + start[Calendar.MINUTE]) add(Calendar.DAY_OF_MONTH, 1)
     }
 }
