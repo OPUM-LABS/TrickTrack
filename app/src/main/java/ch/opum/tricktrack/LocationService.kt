@@ -31,6 +31,18 @@ import ch.opum.tricktrack.data.ActiveTripCheckpointManager
 import ch.opum.tricktrack.data.DistanceUnit
 import ch.opum.tricktrack.data.ScheduleTypeTarget
 import ch.opum.tricktrack.data.Trip
+import ch.opum.tricktrack.domain.DistanceMeter
+import ch.opum.tricktrack.domain.GpsFix
+import ch.opum.tricktrack.domain.MonitoringSettings
+import ch.opum.tricktrack.domain.MonitoringStep
+import ch.opum.tricktrack.domain.MovementDetector
+import ch.opum.tricktrack.domain.SpeedOutcome
+import ch.opum.tricktrack.domain.StillnessDetector
+import ch.opum.tricktrack.domain.StillnessTimeout
+import ch.opum.tricktrack.domain.TripDetection
+import ch.opum.tricktrack.domain.TripDistanceTracker
+import ch.opum.tricktrack.domain.TripRules
+import ch.opum.tricktrack.domain.TripStep
 import ch.opum.tricktrack.logging.AppLogger
 import ch.opum.tricktrack.ui.TripTrigger
 import ch.opum.tricktrack.util.DistanceFormatter
@@ -48,14 +60,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.withContext
 import org.osmdroid.util.GeoPoint
-import java.time.LocalTime
 import java.util.Locale
 import java.util.Calendar
 import java.util.Date
@@ -85,7 +96,7 @@ class LocationService : Service() {
     private lateinit var locationCallback: LocationCallback
     // App-lifetime scope (work such as saving a trip must finish even if the service is destroyed),
     // but dispatched on the main thread: GPS and sensor callbacks also run there, so every read and
-    // write of this service's state (isMonitoring, counters, recordedWaypoints, timers, ...) happens
+    // write of this service's state (isMonitoring, the detectors, timers, ...) happens
     // on one thread. Blocking I/O must use withContext(Dispatchers.IO) or a suspending API.
     private val applicationScope by lazy { (application as TripApplication).applicationScope + Dispatchers.Main }
     // Tied to this service instance; cancelled in onDestroy so preference collectors don't leak across restarts.
@@ -98,38 +109,37 @@ class LocationService : Service() {
     private var isBluetoothTriggeredTrip: Boolean = false
     private var isMonitoring: Boolean = false // Indicates if we are actively monitoring for movement (not tracking a trip)
     private var stillnessTimer: CountDownTimer? = null
-    private var previousMonitoringLocation: Location? = null
-    private var highSpeedCounter = 0
-    private var potentialTripStartLocation: Location? = null
     private var isStartingTrip = false
     private lateinit var notificationManager: NotificationManager
     private var lastLocationTime: Long = 0
-    private var lastReportedSpeed: Double = 0.0
     private var currentDistanceUnit: DistanceUnit = DistanceUnit.KM
     private var currentMinSpeed: Int = 10
     private var currentIsDistanceMonitoringEnabled: Boolean = true
     private var currentDistanceMonitoringRadius: Int = 50
-    private val recordedWaypoints = mutableListOf<GeoPoint>()
+
+    // The decisions (when a trip starts, how far it went, when it ends) live in these plain classes,
+    // which are unit-tested; this service only feeds them fixes and acts on their answers.
+    private val distanceMeter = DistanceMeter { a, b ->
+        val result = FloatArray(1)
+        Location.distanceBetween(a.lat, a.lon, b.lat, b.lon, result)
+        result[0]
+    }
+    private val movementDetector = MovementDetector(distanceMeter)
+    private val tripTracker = TripDistanceTracker(distanceMeter)
+    private val stillnessDetector = StillnessDetector(distanceMeter)
 
     private lateinit var sensorManager: SensorManager
     private var significantMotionSensor: Sensor? = null
     private var accelerometerSensor: Sensor? = null
     private var triggerEventListener: TriggerEventListener? = null
     private var accelerometerListener: SensorEventListener? = null
-    private var isGpsElevated: Boolean = false
     private var gpsElevationTimeoutJob: Job? = null
-    private var inaccurateElevatedFixCount: Int = 0
-    private var lowSpeedElevatedFixCount: Int = 0
     private var isCarModeConnected: Boolean? = null
     private var isForeground: Boolean = false
-    private var lastCheckpointTime: Long = 0L
-    private var lastCheckpointDistance: Float = 0f
 
     // Quiet-fix summary: while stationary, monitoring fixes are counted and summarised every
     // QUIET_LOG_INTERVAL_MS instead of logging two lines per fix (which filled the 2 MB log in a day or two).
     private var quietFixCount = 0
-    // Stillness logging: only changes between moving and slow are logged, not every fix while driving.
-    private var wasMovingAtLastStillnessCheck = true
     private var quietMaxSpeedKmh = 0.0
     private var quietMaxDistanceM = 0f
     private var quietSinceTime = 0L
@@ -310,6 +320,7 @@ class LocationService : Service() {
         AppLogger.log("LocationService", "Evaluating tracking state:")
         AppLogger.log("LocationService", "  shouldBluetoothBeActive: $shouldBluetoothBeActive")
         AppLogger.log("LocationService", "  shouldAutoTrackBeActive: $shouldAutoTrackBeActive")
+        if (isScheduleEnabled) AppLogger.log("LocationService", "  activeScheduleTarget: $activeScheduleTarget")
         AppLogger.log("LocationService", "  isAnySelectedDeviceConnected: $isAnySelectedDeviceConnected")
         AppLogger.log("LocationService", "  _isTracking.value (trip active): ${_isTracking.value}")
         AppLogger.log("LocationService", "  isMonitoring (monitoring active): $isMonitoring")
@@ -342,63 +353,18 @@ class LocationService : Service() {
     }
 
     private suspend fun getActiveScheduleTarget(): ScheduleTypeTarget {
-        val isScheduleEnabled = userPreferencesRepository.isScheduleEnabled.first()
-        if (!isScheduleEnabled) {
+        if (!userPreferencesRepository.isScheduleEnabled.first()) {
             val isBusinessDefault = userPreferencesRepository.defaultIsBusiness.first()
             return if (isBusinessDefault) ScheduleTypeTarget.BUSINESS else ScheduleTypeTarget.PERSONAL
         }
-
-        val scheduleSettings = userPreferencesRepository.scheduleSettings.first()
-        val isWithinTime = isWithinSchedule()
-        return if (isWithinTime) scheduleSettings.insideTarget else scheduleSettings.outsideTarget
+        return TripRules.activeScheduleTarget(true, userPreferencesRepository.scheduleSettings.first(), Calendar.getInstance())
     }
 
-    private suspend fun isWithinSchedule(): Boolean {
-        val now = Calendar.getInstance()
-        val currentDayOfWeek = when (now[Calendar.DAY_OF_WEEK]) {
-            Calendar.MONDAY -> java.time.DayOfWeek.MONDAY
-            Calendar.TUESDAY -> java.time.DayOfWeek.TUESDAY
-            Calendar.WEDNESDAY -> java.time.DayOfWeek.WEDNESDAY
-            Calendar.THURSDAY -> java.time.DayOfWeek.THURSDAY
-            Calendar.FRIDAY -> java.time.DayOfWeek.FRIDAY
-            Calendar.SATURDAY -> java.time.DayOfWeek.SATURDAY
-            Calendar.SUNDAY -> java.time.DayOfWeek.SUNDAY
-            else -> return false // Should not happen
-        }
-
-        val scheduleSettings = userPreferencesRepository.scheduleSettings.first()
-        val daySchedule = scheduleSettings.dailySchedules[currentDayOfWeek] ?: return false
-
-        if (!daySchedule.isEnabled) {
-            AppLogger.log("LocationService", "Tracking is disabled for $currentDayOfWeek.")
-            return false
-        }
-
-        val currentTime = LocalTime.of(now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE))
-        val (startH, startM) = if (scheduleSettings.isCustomizeIndividualDays) {
-            daySchedule.startHour to daySchedule.startMinute
-        } else {
-            scheduleSettings.globalStartHour to scheduleSettings.globalStartMinute
-        }
-        val (endH, endM) = if (scheduleSettings.isCustomizeIndividualDays) {
-            daySchedule.endHour to daySchedule.endMinute
-        } else {
-            scheduleSettings.globalEndHour to scheduleSettings.globalEndMinute
-        }
-
-        val startTime = LocalTime.of(startH, startM)
-        val endTime = LocalTime.of(endH, endM)
-
-        val isWithinTime = if (startTime.isBefore(endTime) || startTime == endTime) {
-            !currentTime.isBefore(startTime) && !currentTime.isAfter(endTime)
-        } else {
-            // Overnight schedule support (e.g. 22:00 to 06:00)
-            !currentTime.isBefore(startTime) || !currentTime.isAfter(endTime)
-        }
-        if (!isWithinTime) {
-            AppLogger.log("LocationService", "Current time $currentTime is outside of schedule ($startTime - $endTime).")
-        }
-        return isWithinTime
+    /** "Business" or "Personal" for a trip recorded now, from the schedule or the default type. */
+    private suspend fun currentTripType(): String = when (getActiveScheduleTarget()) {
+        ScheduleTypeTarget.BUSINESS -> "Business"
+        ScheduleTypeTarget.PERSONAL -> "Personal"
+        ScheduleTypeTarget.NONE -> if (userPreferencesRepository.defaultIsBusiness.first()) "Business" else "Personal"
     }
 
     private fun armMotionSensor() {
@@ -463,13 +429,9 @@ class LocationService : Service() {
     }
 
     private fun onMotionDetected(triggerSource: String? = null) {
-        if (!isMonitoring || _isTracking.value || isGpsElevated) return
+        if (!isMonitoring || _isTracking.value || movementDetector.isElevated) return
         AppLogger.log("LocationService", "Motion detected (${triggerSource ?: "Sensor"})! Elevating to High-Accuracy GPS for speed check.")
-        isGpsElevated = true
-        inaccurateElevatedFixCount = 0
-        lowSpeedElevatedFixCount = 0
-        highSpeedCounter = 0
-        previousMonitoringLocation = null
+        movementDetector.elevate()
         disarmMotionSensor()
         val sensorName = triggerSource ?: if (significantMotionSensor != null) "Hardware Significant Motion" else "Accelerometer"
         _motionSensorInfo.value = MotionSensorInfo(
@@ -487,7 +449,7 @@ class LocationService : Service() {
         gpsElevationTimeoutJob?.cancel()
         gpsElevationTimeoutJob = applicationScope.launch(Dispatchers.Main) {
             delay(GPS_ELEVATION_TIMEOUT_MS.milliseconds)
-            if (isMonitoring && !_isTracking.value && isGpsElevated) {
+            if (isMonitoring && !_isTracking.value && movementDetector.isElevated) {
                 AppLogger.log("LocationService", "High-Accuracy GPS check timed out after ${GPS_ELEVATION_TIMEOUT_MS / 1000}s without starting a trip. Returning to Low-Power Motion Detection.")
                 downgradeToLowPowerMonitoring()
             }
@@ -515,12 +477,7 @@ class LocationService : Service() {
         AppLogger.log("LocationService", "Speed below threshold or timed out. Returning to Low-Power Motion Detection.")
         gpsElevationTimeoutJob?.cancel()
         gpsElevationTimeoutJob = null
-        isGpsElevated = false
-        inaccurateElevatedFixCount = 0
-        lowSpeedElevatedFixCount = 0
-        highSpeedCounter = 0
-        potentialTripStartLocation = null
-        previousMonitoringLocation = null
+        movementDetector.lowerToLowPower()
         armMotionSensor()
 
         val radius = currentDistanceMonitoringRadius
@@ -544,11 +501,7 @@ class LocationService : Service() {
         }
         isMonitoring = true
         _isTracking.value = false // Ensure trip tracking is off
-        previousMonitoringLocation = null
-        highSpeedCounter = 0
-        inaccurateElevatedFixCount = 0
-        lowSpeedElevatedFixCount = 0
-        isGpsElevated = false
+        movementDetector.reset()
         gpsElevationTimeoutJob?.cancel()
         gpsElevationTimeoutJob = null
         AppLogger.log("LocationService", "Starting monitoring and resetting state.")
@@ -625,12 +578,10 @@ class LocationService : Service() {
         }
         gpsElevationTimeoutJob?.cancel()
         gpsElevationTimeoutJob = null
-        inaccurateElevatedFixCount = 0
-        lowSpeedElevatedFixCount = 0
+        movementDetector.reset()
         disarmMotionSensor()
         fusedLocationClient.removeLocationUpdates(locationCallback)
         isMonitoring = false
-        isGpsElevated = false
         AppLogger.log("LocationService", "Stopped internal monitoring updates.")
     }
 
@@ -642,19 +593,14 @@ class LocationService : Service() {
         }
         gpsElevationTimeoutJob?.cancel()
         gpsElevationTimeoutJob = null
-        inaccurateElevatedFixCount = 0
-        lowSpeedElevatedFixCount = 0
         isMonitoring = false // Ensure monitoring is off
-        wasMovingAtLastStillnessCheck = true
-        resetTripLogSummary(System.currentTimeMillis(), 0.0)
+        stillnessDetector.reset()
+        val now = System.currentTimeMillis()
+        resetTripLogSummary(now, 0.0)
         _isTracking.value = true
-        _startLocation.value = null
-        _lastLocation.value = null
+        tripTracker.begin(now)
         _distance.value = 0.0
-        recordedWaypoints.clear()
-        tripStartDate = Date()
-        lastCheckpointTime = System.currentTimeMillis()
-        lastCheckpointDistance = 0f
+        tripStartDate = Date(now)
         ActiveTripCheckpointManager.clearCheckpoint(applicationContext)
         AppLogger.log("LocationService", "Starting location service for trip tracking.")
 
@@ -680,157 +626,97 @@ class LocationService : Service() {
         )
     }
 
+    private fun Location.toFix() = GpsFix(
+        lat = latitude,
+        lon = longitude,
+        timeMs = time,
+        accuracyM = if (hasAccuracy()) accuracy else null,
+    )
+
+    private fun reportMovement(distanceM: Float, speedKmh: Double, counter: Int) {
+        _lastMovementInfo.value = MovementInfo(
+            timestamp = System.currentTimeMillis(),
+            distanceMeters = distanceM,
+            speedKmh = speedKmh,
+            speedThresholdKmh = currentMinSpeed,
+            counter = counter
+        )
+    }
+
     private fun handleMonitoringLocation(location: Location) {
         if (isStartingTrip) {
             AppLogger.log("LocationService", "Already starting a trip, ignoring new location update for monitoring.")
             return
         }
 
-        val isDistanceMonitoringEnabled = currentIsDistanceMonitoringEnabled
-        val radius = currentDistanceMonitoringRadius.coerceAtLeast(10)
-
-        // 1. Low-Power Monitoring Mode: Only elevate to High-Accuracy GPS if displaced beyond user's configured Wake-Up Radius
-        if (isDistanceMonitoringEnabled && !isGpsElevated) {
-            val prevLoc = previousMonitoringLocation
-            if (prevLoc == null) {
-                previousMonitoringLocation = location
-                _lastMovementInfo.value = MovementInfo(
-                    timestamp = System.currentTimeMillis(),
-                    distanceMeters = 0f,
-                    speedKmh = 0.0,
-                    speedThresholdKmh = currentMinSpeed,
-                    counter = 0
-                )
-                return
-            }
-
-            val dist = prevLoc.distanceTo(location)
-            if (dist >= radius) {
-                AppLogger.log("LocationService", "Low-power displacement detected: ${dist}m >= Wake-Up Radius (${radius}m). Elevating GPS.")
-                onMotionDetected(triggerSource = "Wake-Up Radius (${radius}m)")
-            } else {
-                noteQuietFix(speedKmh = null, distanceM = dist)
-            }
-            return
-        }
-
-        // 2. High-Accuracy GPS Mode: Ignore inaccurate fixes (> 35m) and downgrade if stuck indoors
-        if (location.hasAccuracy() && location.accuracy > 35f) {
-            if (isDistanceMonitoringEnabled && isGpsElevated) {
-                inaccurateElevatedFixCount++
-                AppLogger.log(
-                    "LocationService",
-                    "Ignoring inaccurate GPS fix during speed check. Accuracy: ${location.accuracy}m (Count: $inaccurateElevatedFixCount/$MAX_INACCURATE_ELEVATED_FIXES)"
-                )
-                if (inaccurateElevatedFixCount >= MAX_INACCURATE_ELEVATED_FIXES) {
-                    AppLogger.log("LocationService", "Received $inaccurateElevatedFixCount consecutive inaccurate fixes (>35m) while elevated. Returning to Low-Power Motion Detection.")
-                    downgradeToLowPowerMonitoring()
-                }
-            } else {
-                AppLogger.log("LocationService", "Ignoring inaccurate GPS fix during speed check. Accuracy: ${location.accuracy}m")
-            }
-            return
-        }
-
-        inaccurateElevatedFixCount = 0
-
-        val prevLocation = previousMonitoringLocation
-        if (prevLocation == null || (prevLocation.hasAccuracy() && prevLocation.accuracy > 35f)) {
-            previousMonitoringLocation = location
-            _lastMovementInfo.value = MovementInfo(
-                timestamp = System.currentTimeMillis(),
-                distanceMeters = 0f,
-                speedKmh = 0.0,
-                speedThresholdKmh = currentMinSpeed,
-                counter = 0
-            )
-            return
-        }
-
-        val timeDifference = (location.time - prevLocation.time) / 1000.0 // in seconds
-        if (timeDifference <= 1.0) {
-            return
-        }
-
-        // If previousMonitoringLocation is stale (> 30s old from before wakeup), refresh baseline so speed is measured over the next 3-5s fix
-        if (timeDifference > 30.0) {
-            AppLogger.log("LocationService", "Previous monitoring location is stale (${timeDifference}s old). Refreshing baseline for speed check.")
-            previousMonitoringLocation = location
-            return
-        }
-
-        val distance = prevLocation.distanceTo(location)
-        val speed = distance / timeDifference // m/s
-        val speedKmh = speed * 3.6
-
-        // Sanity check: Ignore impossible teleportation speeds (> 250 km/h)
-        if (speedKmh > 250.0) {
-            AppLogger.log("LocationService", "Ignoring impossible teleportation speed: $speedKmh km/h")
-            previousMonitoringLocation = location
-            return
-        }
-
-        val minSpeedValue = currentMinSpeed
-        // Log every fix while above the threshold or during the short elevated-GPS speed check;
-        // routine stationary fixes are only summarised (see noteQuietFix).
-        val isElevatedCheck = isDistanceMonitoringEnabled && isGpsElevated
-        if (speedKmh >= minSpeedValue || isElevatedCheck) {
-            AppLogger.log("LocationService", "Monitoring: TimeDiff: ${timeDifference}s, Distance: ${distance}m, Speed: $speedKmh km/h (Threshold: $minSpeedValue km/h)")
-        }
-        val currentCounter: Int
-        if (speedKmh >= minSpeedValue) {
-            lowSpeedElevatedFixCount = 0
-            if (highSpeedCounter == 0) {
-                // This is the first detection of high speed. Cache this location.
-                potentialTripStartLocation = prevLocation
-                AppLogger.log("LocationService", "Potential trip start detected and cached.")
-            }
-            highSpeedCounter++
-            currentCounter = highSpeedCounter
-            AppLogger.log("LocationService", "High speed detected. Counter: $highSpeedCounter")
-            if (highSpeedCounter >= 2) {
-                isStartingTrip = true
-                gpsElevationTimeoutJob?.cancel()
-                gpsElevationTimeoutJob = null
-                disarmMotionSensor()
-                startAutoTrip()
-            } else if (isDistanceMonitoringEnabled && isGpsElevated) {
-                startGpsElevationTimeout()
-            }
-        } else {
-            val wasCounting = highSpeedCounter > 0
-            highSpeedCounter = 0
-            currentCounter = 0
-            potentialTripStartLocation = null // Clear the cache if speed drops
-            if (isDistanceMonitoringEnabled && isGpsElevated) {
-                lowSpeedElevatedFixCount++
-                AppLogger.log("LocationService", "Speed below threshold ($minSpeedValue km/h). Low-speed count: $lowSpeedElevatedFixCount/$MAX_LOW_SPEED_ELEVATED_FIXES")
-                if (lowSpeedElevatedFixCount >= MAX_LOW_SPEED_ELEVATED_FIXES) {
-                    _lastMovementInfo.value = MovementInfo(
-                        timestamp = System.currentTimeMillis(),
-                        distanceMeters = distance,
-                        speedKmh = speedKmh,
-                        speedThresholdKmh = minSpeedValue,
-                        counter = 0
-                    )
-                    downgradeToLowPowerMonitoring()
-                    return
-                }
-            } else if (wasCounting) {
-                AppLogger.log("LocationService", "Speed below threshold ($minSpeedValue km/h). Resetting counter.")
-            } else {
-                noteQuietFix(speedKmh = speedKmh, distanceM = distance)
-            }
-        }
-
-        _lastMovementInfo.value = MovementInfo(
-            timestamp = System.currentTimeMillis(),
-            distanceMeters = distance,
-            speedKmh = speedKmh,
-            speedThresholdKmh = minSpeedValue,
-            counter = currentCounter
+        val settings = MonitoringSettings(
+            lowPowerMode = currentIsDistanceMonitoringEnabled,
+            wakeUpRadiusM = currentDistanceMonitoringRadius,
+            minSpeedKmh = currentMinSpeed,
         )
-        previousMonitoringLocation = location
+        val minSpeed = settings.minSpeedKmh
+        when (val step = movementDetector.onFix(location.toFix(), settings)) {
+            MonitoringStep.Baseline -> reportMovement(0f, 0.0, 0)
+            MonitoringStep.TooSoon -> Unit
+            is MonitoringStep.StillNearby -> noteQuietFix(speedKmh = null, distanceM = step.distanceM)
+            is MonitoringStep.WakeUp -> {
+                AppLogger.log("LocationService", "Low-power displacement detected: ${step.distanceM}m >= Wake-Up Radius (${step.radiusM}m). Elevating GPS.")
+                onMotionDetected(triggerSource = "Wake-Up Radius (${step.radiusM}m)")
+            }
+            is MonitoringStep.Inaccurate -> {
+                if (step.countsTowardsDowngrade) {
+                    AppLogger.log(
+                        "LocationService",
+                        "Ignoring inaccurate GPS fix during speed check. Accuracy: ${step.accuracyM}m (Count: ${step.count}/${TripDetection.MAX_INACCURATE_ELEVATED_FIXES})"
+                    )
+                    if (step.downgrade) {
+                        AppLogger.log("LocationService", "Received ${step.count} consecutive inaccurate fixes (>${TripDetection.MAX_ACCURACY_M.toInt()}m) while elevated. Returning to Low-Power Motion Detection.")
+                        downgradeToLowPowerMonitoring()
+                    }
+                } else {
+                    AppLogger.log("LocationService", "Ignoring inaccurate GPS fix during speed check. Accuracy: ${step.accuracyM}m")
+                }
+            }
+            is MonitoringStep.StaleBaseline ->
+                AppLogger.log("LocationService", "Previous monitoring location is stale (${step.seconds}s old). Refreshing baseline for speed check.")
+            is MonitoringStep.Implausible ->
+                AppLogger.log("LocationService", "Ignoring impossible teleportation speed: ${step.speedKmh} km/h")
+            is MonitoringStep.Measured -> {
+                // Log every fix while above the threshold or during the short elevated-GPS speed check;
+                // routine stationary fixes are only summarised (see noteQuietFix).
+                val isElevatedCheck = settings.lowPowerMode && movementDetector.isElevated
+                if (step.speedKmh >= minSpeed || isElevatedCheck) {
+                    AppLogger.log("LocationService", "Monitoring: TimeDiff: ${step.seconds}s, Distance: ${step.distanceM}m, Speed: ${step.speedKmh} km/h (Threshold: $minSpeed km/h)")
+                }
+                when (step.outcome) {
+                    SpeedOutcome.FAST, SpeedOutcome.START_TRIP -> {
+                        if (step.fastFixes == 1) AppLogger.log("LocationService", "Potential trip start detected and cached.")
+                        AppLogger.log("LocationService", "High speed detected. Counter: ${step.fastFixes}")
+                        if (step.outcome == SpeedOutcome.START_TRIP) {
+                            isStartingTrip = true
+                            gpsElevationTimeoutJob?.cancel()
+                            gpsElevationTimeoutJob = null
+                            disarmMotionSensor()
+                            startAutoTrip()
+                        } else if (isElevatedCheck) {
+                            startGpsElevationTimeout()
+                        }
+                    }
+                    SpeedOutcome.SLOW_RESET ->
+                        AppLogger.log("LocationService", "Speed below threshold ($minSpeed km/h). Resetting counter.")
+                    SpeedOutcome.SLOW -> noteQuietFix(speedKmh = step.speedKmh, distanceM = step.distanceM)
+                    SpeedOutcome.SLOW_ELEVATED, SpeedOutcome.DOWNGRADE -> {
+                        AppLogger.log("LocationService", "Speed below threshold ($minSpeed km/h). Low-speed count: ${step.slowFixes}/${TripDetection.MAX_LOW_SPEED_ELEVATED_FIXES}")
+                        if (step.outcome == SpeedOutcome.DOWNGRADE) {
+                            reportMovement(step.distanceM, step.speedKmh, 0)
+                            downgradeToLowPowerMonitoring()
+                            return
+                        }
+                    }
+                }
+                reportMovement(step.distanceM, step.speedKmh, step.fastFixes)
+            }
+        }
     }
 
     /** Counts a routine stationary monitoring fix and writes one summary line per interval. */
@@ -864,10 +750,10 @@ class LocationService : Service() {
     }
 
     /** Counts a trip fix and writes one progress line per TRIP_LOG_DISTANCE_M or TRIP_LOG_INTERVAL_MS. */
-    private fun noteTripFix(location: Location, skipped: Boolean, now: Long) {
+    private fun noteTripFix(accuracyM: Float?, skipped: Boolean, now: Long) {
         tripLogFixes++
         if (skipped) tripLogSkipped++
-        if (location.hasAccuracy() && location.accuracy > tripLogWorstAccuracy) tripLogWorstAccuracy = location.accuracy
+        if (accuracyM != null && accuracyM > tripLogWorstAccuracy) tripLogWorstAccuracy = accuracyM
 
         val total = _distance.value
         if (total - tripLogSinceDistance >= TRIP_LOG_DISTANCE_M || now - tripLogSinceTime >= TRIP_LOG_INTERVAL_MS) {
@@ -885,99 +771,27 @@ class LocationService : Service() {
     }
 
     private fun handleTripLocation(location: Location) {
-        val previousLocation = _lastLocation.value
+        val fix = location.toFix()
+        val previous = tripTracker.last
         val now = System.currentTimeMillis()
         val prevLocationTime = lastLocationTime
         lastLocationTime = now
 
-        val knownStart = _startLocation.value
-        if (knownStart == null) {
-            // Allow initial cold GPS lock up to 65m to establish start location without dropping cold satellite fixes
-            if (!location.hasAccuracy() || location.accuracy <= 65.0f) {
-                _startLocation.value = location
-                _lastLocation.value = location
-                recordedWaypoints.add(GeoPoint(location.latitude, location.longitude))
-                AppLogger.log("LocationService", "Initial trip start location locked with accuracy: ${location.accuracy}m")
-            } else {
-                AppLogger.log("LocationService", "Waiting for better accuracy for start location. Current: ${location.accuracy}m (Threshold: 65m)")
+        when (val step = tripTracker.onFix(fix)) {
+            is TripStep.WaitingForStart -> {
+                AppLogger.log("LocationService", "Waiting for better accuracy for start location. Current: ${step.accuracyM}m (Threshold: ${TripDetection.MAX_START_ACCURACY_M.toInt()}m)")
                 return
             }
-        } else if (previousLocation == null) {
-            // Robust fallback if start location was set (e.g. from cached start) but previousLocation wasn't
-            val startLoc = knownStart
-            if (location.accuracy < 35.0f) {
-                val distance = startLoc.distanceTo(location)
-                if (distance > 2) {
-                    _distance.value += distance
-                    recordedWaypoints.add(GeoPoint(location.latitude, location.longitude))
-                    AppLogger.log(
-                        "LocationService",
-                        "Distance from initial start point: ${distance}m. Total distance: ${_distance.value}m."
-                    )
-                }
-                _lastLocation.value = location
-            } else {
-                _lastLocation.value = startLoc
-                AppLogger.log("LocationService", "Skipping distance accumulation for inaccurate fix: ${location.accuracy}m")
-            }
-        } else {
-            if (location.accuracy < 35.0f) {
-                val distance = previousLocation.distanceTo(location)
-                if (distance > 2) { // Filter out GPS jitter
-                    _distance.value += distance
-                    recordedWaypoints.add(GeoPoint(location.latitude, location.longitude))
-                }
-                _lastLocation.value = location
-                noteTripFix(location, skipped = false, now = now)
-            } else {
-                noteTripFix(location, skipped = true, now = now)
-            }
+            is TripStep.StartLocked ->
+                AppLogger.log("LocationService", "Initial trip start location locked with accuracy: ${step.accuracyM ?: 0f}m")
+            is TripStep.Accepted -> noteTripFix(fix.accuracyM, skipped = false, now = now)
+            is TripStep.Skipped -> noteTripFix(fix.accuracyM, skipped = true, now = now)
         }
+        _distance.value = tripTracker.distanceM
         updateNotification(_distance.value)
 
-        val currentDistanceMeters = _distance.value.toFloat()
-        if (currentDistanceMeters >= 50f && (now - lastCheckpointTime >= 15_000L || (currentDistanceMeters - lastCheckpointDistance) >= 100f)) {
-            lastCheckpointTime = now
-            lastCheckpointDistance = currentDistanceMeters
-            val startLoc = _startLocation.value
-            val lastLoc = _lastLocation.value
-            val waypointsSnapshot = synchronized(recordedWaypoints) { recordedWaypoints.toList() }
-            val polyline = if (waypointsSnapshot.size >= 2) PolylineUtils.encode(waypointsSnapshot) else null
-            val startTime = tripStartDate?.time ?: now
-            val triggerName = _currentTripTrigger.value.name
-
-            applicationScope.launch(Dispatchers.IO) {
-                try {
-                    val defaultVehicleId = userPreferencesRepository.defaultVehicleId.first().takeIf { it != -1 }
-                    val activeScheduleTarget = getActiveScheduleTarget()
-                    val tripType = when (activeScheduleTarget) {
-                        ScheduleTypeTarget.BUSINESS -> "Business"
-                        ScheduleTypeTarget.PERSONAL -> "Personal"
-                        ScheduleTypeTarget.NONE -> {
-                            val isBusinessDefault = userPreferencesRepository.defaultIsBusiness.first()
-                            if (isBusinessDefault) "Business" else "Personal"
-                        }
-                    }
-                    val checkpoint = ActiveTripCheckpointData(
-                        startTime = startTime,
-                        startLat = startLoc?.latitude,
-                        startLon = startLoc?.longitude,
-                        startLoc = "",
-                        lastLat = lastLoc?.latitude,
-                        lastLon = lastLoc?.longitude,
-                        lastLoc = "",
-                        distanceMeters = currentDistanceMeters,
-                        routePolyline = polyline,
-                        trigger = triggerName,
-                        vehicleId = defaultVehicleId,
-                        type = tripType,
-                        lastUpdated = now
-                    )
-                    ActiveTripCheckpointManager.saveCheckpoint(applicationContext, checkpoint)
-                } catch (e: Exception) {
-                    AppLogger.log("LocationService", "Failed to save active trip checkpoint: ${e.message}")
-                }
-            }
+        if (tripTracker.checkpointDue(now)) {
+            saveCheckpoint(now)
         }
 
         // Priority: If Bluetooth is tracking, we don't need stillness detection (logic of automatic tracking)
@@ -997,84 +811,102 @@ class LocationService : Service() {
             val minSpeedValue = userPreferencesRepository.minSpeed.first()
 
             withContext(Dispatchers.Main) {
-                // Stillness detection logic
+                // Not in a stillness countdown yet: start one. Every fix that shows the car moving
+                // cancels it, so it only runs out after standing still for the whole time.
                 if (stillnessTimer == null) {
-                    // We are not currently in a stillness countdown. Start one.
-                    stillnessTimer = object : CountDownTimer(stillnessTimerValue, 1000) {
-                        override fun onTick(millisUntilFinished: Long) {}
-                        override fun onFinish() {
-                            applicationScope.launch {
-                                val minSpeedValueFlow = userPreferencesRepository.minSpeed.first()
-                                val timeSinceLastLoc = System.currentTimeMillis() - lastLocationTime
-                                
-                                if (timeSinceLastLoc >= stillnessTimerValue && lastReportedSpeed > minSpeedValueFlow) {
-                                    AppLogger.log("LocationService", "Stillness timer finished but signal might be lost. Asking user.")
-                                    showStillDrivingNotification()
-                                } else {
-                                    AppLogger.log("LocationService", "Stillness timer finished, stopping auto trip.")
-                                    stopAutoTripAndSaveForReview()
-                                }
-                            }
-                        }
-                    }.start()
+                    startStillnessTimer(stillnessTimerValue)
                 }
 
-                // Now, decide if the new location update should reset the timer.
-                // A reset means we are confident the user is still driving.
-                val effectivePrevLocation = previousLocation ?: _startLocation.value
-                if (effectivePrevLocation != null) {
-                    val timeDeltaSeconds = if (location.time > effectivePrevLocation.time) {
-                        (location.time - effectivePrevLocation.time) / 1000.0
-                    } else if (prevLocationTime in 1..<now) {
-                        (now - prevLocationTime) / 1000.0
-                    } else {
-                        5.0
-                    }
+                val reference = previous ?: tripTracker.start ?: return@withContext
+                val check = stillnessDetector.check(reference, fix, prevLocationTime, now, minSpeedValue)
 
-                    val distanceMeters = location.distanceTo(effectivePrevLocation)
-
-                    // Velocity is calculated strictly from GPS coordinate displacement over time.
-                    // If displacement is within GPS jitter (<= 2m), the vehicle is stationary.
-                    val speedKmh = if (distanceMeters > 2.0 && timeDeltaSeconds > 0) {
-                        (distanceMeters / timeDeltaSeconds) * 3.6
-                    } else {
-                        0.0
-                    }
-
-                    lastReportedSpeed = speedKmh
-                    val isMoving = speedKmh > minSpeedValue
-
-                    // Logging only: while driving the timer is restarted on every fix, so log the
-                    // transitions and the slow fixes (which decide when the trip ends), not every fix.
-                    if (!isMoving && wasMovingAtLastStillnessCheck) {
-                        AppLogger.log(
-                            "LocationService",
-                            "Slowed below $minSpeedValue km/h. Stillness countdown running (${stillnessTimerValue / 1000}s)."
+                // Logging only: while driving the timer is restarted on every fix, so log the
+                // transitions and the slow fixes (which decide when the trip ends), not every fix.
+                if (check.justSlowed) {
+                    AppLogger.log(
+                        "LocationService",
+                        "Slowed below $minSpeedValue km/h. Stillness countdown running (${stillnessTimerValue / 1000}s)."
+                    )
+                }
+                if (!check.isMoving) {
+                    AppLogger.log(
+                        "LocationService",
+                        "Stillness check. Calculated Speed: %.2f km/h. TimeDelta: %.2fs. DistDelta: %.2fm.".format(
+                            Locale.US, check.speedKmh, check.seconds, check.distanceM
                         )
-                    }
-                    if (!isMoving) {
-                        AppLogger.log(
-                            "LocationService",
-                            "Stillness check. Calculated Speed: %.2f km/h. TimeDelta: %.2fs. DistDelta: %.2fm.".format(
-                                Locale.US, speedKmh, timeDeltaSeconds, distanceMeters
-                            )
-                        )
-                    } else if (!wasMovingAtLastStillnessCheck) {
-                        AppLogger.log(
-                            "LocationService",
-                            "Moving again (%.1f km/h > $minSpeedValue km/h). Stillness timer reset.".format(Locale.US, speedKmh)
-                        )
-                    }
-                    wasMovingAtLastStillnessCheck = isMoving
+                    )
+                } else if (check.movingAgain) {
+                    AppLogger.log(
+                        "LocationService",
+                        "Moving again (%.1f km/h > $minSpeedValue km/h). Stillness timer reset.".format(Locale.US, check.speedKmh)
+                    )
+                }
 
-                    // If speed is high, we are definitely driving. Reset the timer.
-                    if (isMoving) {
-                        stillnessTimer?.cancel()
-                        stillnessTimer = null // A new timer will start on the next location update.
-                    }
+                if (check.isMoving) {
+                    stillnessTimer?.cancel()
+                    stillnessTimer = null // A new timer will start on the next location update.
                 }
             }
         }
+    }
+
+    /** Writes the running trip to the checkpoint file, so it can be recovered after a crash. */
+    private fun saveCheckpoint(now: Long) {
+        val snapshot = tripTracker.snapshot()
+        val polyline = encodeRoute(snapshot.route)
+        val startTime = tripStartDate?.time ?: now
+        val triggerName = _currentTripTrigger.value.name
+
+        applicationScope.launch(Dispatchers.IO) {
+            try {
+                val defaultVehicleId = userPreferencesRepository.defaultVehicleId.first().takeIf { it != -1 }
+                val checkpoint = ActiveTripCheckpointData(
+                    startTime = startTime,
+                    startLat = snapshot.start?.lat,
+                    startLon = snapshot.start?.lon,
+                    startLoc = "",
+                    lastLat = snapshot.last?.lat,
+                    lastLon = snapshot.last?.lon,
+                    lastLoc = "",
+                    distanceMeters = snapshot.distanceM.toFloat(),
+                    routePolyline = polyline,
+                    trigger = triggerName,
+                    vehicleId = defaultVehicleId,
+                    type = currentTripType(),
+                    lastUpdated = now
+                )
+                ActiveTripCheckpointManager.saveCheckpoint(applicationContext, checkpoint)
+            } catch (e: Exception) {
+                AppLogger.log("LocationService", "Failed to save active trip checkpoint: ${e.message}")
+            }
+        }
+    }
+
+    private fun encodeRoute(route: List<GpsFix>): String? =
+        if (route.size >= 2) PolylineUtils.encode(route.map { GeoPoint(it.lat, it.lon) }) else null
+
+    /** Starts the stillness countdown; when it runs out, the trip ends (or the driver is asked). */
+    private fun startStillnessTimer(stillnessMs: Long) {
+        stillnessTimer?.cancel()
+        stillnessTimer = object : CountDownTimer(stillnessMs, 1000) {
+            override fun onTick(millisUntilFinished: Long) {}
+            override fun onFinish() {
+                applicationScope.launch {
+                    val minSpeed = userPreferencesRepository.minSpeed.first()
+                    val msSinceLastFix = System.currentTimeMillis() - lastLocationTime
+                    when (stillnessDetector.onTimeout(msSinceLastFix, stillnessMs, minSpeed)) {
+                        StillnessTimeout.ASK_DRIVER -> {
+                            AppLogger.log("LocationService", "Stillness timer finished but signal might be lost. Asking user.")
+                            showStillDrivingNotification()
+                        }
+                        StillnessTimeout.END_TRIP -> {
+                            AppLogger.log("LocationService", "Stillness timer finished, stopping auto trip.")
+                            stopAutoTripAndSaveForReview()
+                        }
+                    }
+                }
+            }
+        }.start()
     }
 
     private fun buildNotification(distance: Double): android.app.Notification {
@@ -1119,26 +951,20 @@ class LocationService : Service() {
                 // The check for Bluetooth priority is now handled in evaluateTrackingState()
                 // This function just starts the auto trip if called.
                 AppLogger.log("LocationService", "Starting automatic trip")
-                highSpeedCounter = 0
                 isManualTrip = false // Auto trips are not manual
                 isBluetoothTriggeredTrip = false
                 _currentTripTrigger.value = TripTrigger.AUTOMATIC
                 withContext(Dispatchers.Main) {
-                    startTrip() // This will reset _startLocation and _lastLocation to null
-                    potentialTripStartLocation?.let { startLoc ->
-                        _startLocation.value = startLoc
-                        _lastLocation.value = startLoc
-                        recordedWaypoints.add(GeoPoint(startLoc.latitude, startLoc.longitude))
-                    }
+                    val cachedStart = movementDetector.takeTripStart()
+                    startTrip()
+                    // Begin again at the fix where the car started moving, so the first metres count.
+                    if (cachedStart != null) tripTracker.begin(System.currentTimeMillis(), cachedStart)
                     AppLogger.log(
                         "LocationService",
                         "Setting trip start location from cached value: ${
-                            potentialTripStartLocation?.let {
-                                AppLogger.sanitizeLocation(it.latitude, it.longitude)
-                            }
+                            cachedStart?.let { AppLogger.sanitizeLocation(it.lat, it.lon) }
                         }"
                     )
-                    potentialTripStartLocation = null // Clear the cache
                 }
             } catch (e: Exception) {
                 AppLogger.log("LocationService", "Error starting automatic trip: ${e.message}")
@@ -1178,12 +1004,16 @@ class LocationService : Service() {
     }
 
     private suspend fun saveTrip(stopReason: String? = null) {
-        val finalDistance = _distance.value
+        // Taken first: a new trip may start while this one is geocoded.
+        val recorded = tripTracker.snapshot()
+        val recordedStartDate = tripStartDate ?: Date()
+        val recordedTrigger = _currentTripTrigger.value
+        val finalDistance = recorded.distanceM
         val minTripDistance = userPreferencesRepository.minTripDistance.first()
-        val shouldSave = finalDistance >= minTripDistance || (stopReason != null && finalDistance >= 50)
-        if (shouldSave) { // Only save if distance meets or exceeds minimum threshold (or interrupted trip with movement)
-            val startLocation = _startLocation.value
-            val endLocation = _lastLocation.value
+        // Only save if long enough (or an interrupted trip with some movement).
+        if (TripDetection.shouldSaveTrip(finalDistance, minTripDistance, interrupted = stopReason != null)) {
+            val startLocation = recorded.start
+            val endLocation = recorded.last
             val repository = (application as TripApplication).repository
 
             val isSmartLocationEnabled = userPreferencesRepository.isSmartLocationEnabled.first()
@@ -1193,11 +1023,11 @@ class LocationService : Service() {
             val offlinePendingAddress = applicationContext.getString(R.string.address_pending_offline)
 
             val rawStartAddress = startLocation?.let {
-                geocoderHelper.getAddressFromLocation(it.latitude, it.longitude)
+                geocoderHelper.getAddressFromLocation(it.lat, it.lon)
             } ?: offlinePendingAddress
 
             val rawEndAddress = endLocation?.let {
-                geocoderHelper.getAddressFromLocation(it.latitude, it.longitude)
+                geocoderHelper.getAddressFromLocation(it.lat, it.lon)
             } ?: offlinePendingAddress
 
             val geocodedStartAddress = if (rawStartAddress == "Unknown Start") offlinePendingAddress else rawStartAddress
@@ -1205,8 +1035,8 @@ class LocationService : Service() {
 
             val startAddress = geocoderHelper.getSmartAddress(
                 originalAddress = geocodedStartAddress,
-                lat = startLocation?.latitude,
-                lng = startLocation?.longitude,
+                lat = startLocation?.lat,
+                lng = startLocation?.lon,
                 favorites = savedPlaces,
                 isEnabled = isSmartLocationEnabled,
                 radius = smartLocationRadius
@@ -1214,27 +1044,18 @@ class LocationService : Service() {
 
             val endAddress = geocoderHelper.getSmartAddress(
                 originalAddress = geocodedEndAddress,
-                lat = endLocation?.latitude,
-                lng = endLocation?.longitude,
+                lat = endLocation?.lat,
+                lng = endLocation?.lon,
                 favorites = savedPlaces,
                 isEnabled = isSmartLocationEnabled,
                 radius = smartLocationRadius
             )
 
-            val activeScheduleTarget = getActiveScheduleTarget()
             val defaultVehicleId = userPreferencesRepository.defaultVehicleId.first().takeIf { it != -1 }
-            val tripType = when (activeScheduleTarget) {
-                ScheduleTypeTarget.BUSINESS -> "Business"
-                ScheduleTypeTarget.PERSONAL -> "Personal"
-                ScheduleTypeTarget.NONE -> {
-                    val isBusinessDefault = userPreferencesRepository.defaultIsBusiness.first()
-                    if (isBusinessDefault) "Business" else "Personal"
-                }
-            }
+            val tripType = currentTripType()
 
             val isConfirmed = false // All live-tracked trips require review before confirmation
-            val encodedPolyline = if (recordedWaypoints.size >= 2) PolylineUtils.encode(recordedWaypoints) else null
-            recordedWaypoints.clear()
+            val encodedPolyline = encodeRoute(recorded.route)
 
             val distKm = finalDistance / 1000.0
             val trip = Trip(
@@ -1244,35 +1065,32 @@ class LocationService : Service() {
                 gpsDistance = distKm,
                 type = tripType,
                 description = "",
-                date = tripStartDate ?: Date(),
+                date = recordedStartDate,
                 endDate = System.currentTimeMillis(),
                 isConfirmed = isConfirmed,
-                startLat = startLocation?.latitude,
-                startLon = startLocation?.longitude,
-                endLat = endLocation?.latitude,
-                endLon = endLocation?.longitude,
-                isAutomatic = _currentTripTrigger.value != TripTrigger.MANUAL,
+                startLat = startLocation?.lat,
+                startLon = startLocation?.lon,
+                endLat = endLocation?.lat,
+                endLon = endLocation?.lon,
+                isAutomatic = recordedTrigger != TripTrigger.MANUAL,
                 vehicleId = defaultVehicleId,
-                trigger = _currentTripTrigger.value.name,
+                trigger = recordedTrigger.name,
                 routePolyline = encodedPolyline,
                 stopReason = stopReason
             )
             val newId = repository.insert(trip)
-            AppLogger.log("LocationService", "Trip saved with ID: $newId. Trigger: ${_currentTripTrigger.value}, Confirmed: $isConfirmed, stopReason: $stopReason")
+            AppLogger.log("LocationService", "Trip saved with ID: $newId. Trigger: ${recordedTrigger}, Confirmed: $isConfirmed, stopReason: $stopReason")
 
             if (!isConfirmed) {
                 val tripWithId = trip.copy(id = newId)
                 TripNotificationManager.sendTripReviewNotification(applicationContext, tripWithId, currentDistanceUnit)
             }
         } else {
-            recordedWaypoints.clear()
             AppLogger.log(
                 "LocationService",
                 "Trip too short, not saving. Distance: $finalDistance meters (Threshold: $minTripDistance meters)"
             )
         }
-        lastCheckpointDistance = 0f
-        lastCheckpointTime = 0L
         ActiveTripCheckpointManager.clearCheckpoint(applicationContext)
     }
 
@@ -1288,13 +1106,11 @@ class LocationService : Service() {
         isForeground = false
         gpsElevationTimeoutJob?.cancel()
         gpsElevationTimeoutJob = null
-        inaccurateElevatedFixCount = 0
-        lowSpeedElevatedFixCount = 0
+        movementDetector.reset()
         disarmMotionSensor()
         fusedLocationClient.removeLocationUpdates(locationCallback)
         _isTracking.value = false
         isMonitoring = false
-        isGpsElevated = false
         try {
             unregisterReceiver(shutdownReceiver)
         } catch (_: Exception) {}
@@ -1341,22 +1157,7 @@ class LocationService : Service() {
         notificationManager.cancel(2)
         val stillnessTimerValue = userPreferencesRepository.stillnessTimer.first() * 1000L
         withContext(Dispatchers.Main) {
-            stillnessTimer?.cancel()
-            stillnessTimer = object : CountDownTimer(stillnessTimerValue, 1000) {
-                override fun onTick(millisUntilFinished: Long) {}
-                override fun onFinish() {
-                    applicationScope.launch {
-                        val minSpeedValueFlow = userPreferencesRepository.minSpeed.first()
-                        val timeSinceLastLoc = System.currentTimeMillis() - lastLocationTime
-                        
-                        if (timeSinceLastLoc >= stillnessTimerValue && lastReportedSpeed > minSpeedValueFlow) {
-                            showStillDrivingNotification()
-                        } else {
-                            stopAutoTripAndSaveForReview()
-                        }
-                    }
-                }
-            }.start()
+            startStillnessTimer(stillnessTimerValue)
         }
     }
 
@@ -1395,8 +1196,6 @@ class LocationService : Service() {
         private const val QUIET_LOG_INTERVAL_MS = 10 * 60_000L
         private const val TRIP_LOG_DISTANCE_M = 1_000.0
         private const val TRIP_LOG_INTERVAL_MS = 2 * 60_000L
-        private const val MAX_INACCURATE_ELEVATED_FIXES = 5
-        private const val MAX_LOW_SPEED_ELEVATED_FIXES = 6
 
         const val EXTRA_CAR_MODE_EVENT = "ch.opum.tricktrack.EXTRA_CAR_MODE_EVENT"
         const val EXTRA_CONNECTED_DEVICE_ADDRESS = "ch.opum.tricktrack.EXTRA_CONNECTED_DEVICE_ADDRESS"
@@ -1414,10 +1213,6 @@ class LocationService : Service() {
 
         private val _distance = MutableStateFlow(0.0)
         val distance = _distance.asStateFlow()
-
-        private val _startLocation = MutableStateFlow<Location?>(null)
-
-        private val _lastLocation = MutableStateFlow<Location?>(null)
 
         private val _isTracking =
             MutableStateFlow(value = false)
