@@ -68,6 +68,7 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.toColorInt
 import ch.opum.tricktrack.R
 import ch.opum.tricktrack.GeocoderHelper
+import ch.opum.tricktrack.TripApplication
 import ch.opum.tricktrack.data.repository.DistanceRepository
 import ch.opum.tricktrack.util.PolylineUtils
 import org.osmdroid.config.Configuration
@@ -152,9 +153,11 @@ fun TripMapView(
     // Asynchronously resolve missing coordinates or route geometries
     LaunchedEffect(startLat, startLon, endLat, endLon, startAddress, endAddress, routePolyline) {
         val geocoder = GeocoderHelper(context)
+        // "Pending address (Offline)" is no place: searching for it would put a wrong point on the map.
+        val resolver = (context.applicationContext as TripApplication).pendingAddressResolver
 
         var sPoint = resolvedStart
-        if (sPoint == null && !startAddress.isNullOrBlank()) {
+        if (sPoint == null && !startAddress.isNullOrBlank() && !resolver.isPendingAddress(startAddress)) {
             val coords = geocoder.getCoordinatesFromAddress(startAddress)
             if (coords != null && isValidCoord(coords.first, coords.second)) {
                 sPoint = GeoPoint(coords.first, coords.second)
@@ -163,7 +166,7 @@ fun TripMapView(
         }
 
         var ePoint = resolvedEnd
-        if (ePoint == null && !endAddress.isNullOrBlank()) {
+        if (ePoint == null && !endAddress.isNullOrBlank() && !resolver.isPendingAddress(endAddress)) {
             val coords = geocoder.getCoordinatesFromAddress(
                 address = endAddress,
                 biasLat = sPoint?.latitude,

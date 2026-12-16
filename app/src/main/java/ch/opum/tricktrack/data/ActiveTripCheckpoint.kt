@@ -28,10 +28,11 @@ object ActiveTripCheckpointManager {
     private const val KEY_CHECKPOINT = "checkpoint_data"
     private val gson = Gson()
 
-    fun saveCheckpoint(context: Context, data: ActiveTripCheckpointData) {
+    /** [commit]: write to disk before returning (at shutdown), not in the background. */
+    fun saveCheckpoint(context: Context, data: ActiveTripCheckpointData, commit: Boolean = false) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val json = gson.toJson(data)
-        prefs.edit { putString(KEY_CHECKPOINT, json) }
+        prefs.edit(commit = commit) { putString(KEY_CHECKPOINT, json) }
     }
 
     fun getCheckpoint(context: Context): ActiveTripCheckpointData? {
@@ -42,6 +43,11 @@ object ActiveTripCheckpointManager {
         } catch (_: Exception) {
             null
         }
+    }
+
+    /** Clears the checkpoint only if it still belongs to the trip that started at [startTime] (not a newer trip). */
+    fun clearCheckpointOf(context: Context, startTime: Long) {
+        if (getCheckpoint(context)?.startTime == startTime) clearCheckpoint(context)
     }
 
     fun clearCheckpoint(context: Context) {

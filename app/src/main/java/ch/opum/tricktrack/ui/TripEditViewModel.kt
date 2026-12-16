@@ -85,8 +85,9 @@ class TripEditViewModel(
         viewModelScope.launch { actions.saveOrUpdate(trip) }
     }
 
-    fun updateTrip(trip: Trip) {
-        viewModelScope.launch { actions.update(trip) }
+    /** [shown]: the trip the sheet was opened with (see [TripActions.update]). */
+    fun updateTrip(trip: Trip, shown: Trip) {
+        viewModelScope.launch { actions.update(trip, shown) }
     }
 
     fun calculateDistance(

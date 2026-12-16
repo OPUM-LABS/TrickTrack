@@ -1,5 +1,7 @@
 package ch.opum.tricktrack.backup
 
+import java.util.Calendar
+
 /** Names and housekeeping of the automatic backup files. */
 object BackupFiles {
     const val PREFIX = "tricktrack-backup_"
@@ -18,4 +20,28 @@ object BackupFiles {
             .sortedByDescending { it.second }
             .drop(KEEP)
             .mapNotNull { it.first }
+
+    /**
+     * Whether an automatic backup is due at [now]: the last one ([lastBackupMs]) is older than the most recent
+     * scheduled day (today for daily, the last [dayOfWeek] or [dayOfMonth] on or before today). A backup missed on
+     * its day (phone off, battery low) is made on the next run instead of waiting a week or a month.
+     */
+    fun isDue(frequency: String, dayOfWeek: Int, dayOfMonth: Int, lastBackupMs: Long, now: Calendar): Boolean {
+        val due = (now.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        when (frequency) {
+            "DAILY" -> Unit
+            "WEEKLY" -> while (due[Calendar.DAY_OF_WEEK] != dayOfWeek) due.add(Calendar.DAY_OF_MONTH, -1)
+            "MONTHLY" -> {
+                if (due[Calendar.DAY_OF_MONTH] < dayOfMonth) due.add(Calendar.MONTH, -1)
+                due.set(Calendar.DAY_OF_MONTH, dayOfMonth.coerceIn(1, due.getActualMaximum(Calendar.DAY_OF_MONTH)))
+            }
+            else -> return false
+        }
+        return lastBackupMs < due.timeInMillis
+    }
 }

@@ -11,6 +11,7 @@ import ch.opum.tricktrack.data.BackupContainer
 import ch.opum.tricktrack.data.Trip
 import ch.opum.tricktrack.data.TripRepository
 import ch.opum.tricktrack.data.UserPreferencesRepository
+import ch.opum.tricktrack.domain.TrackingController
 import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
 import com.google.gson.reflect.TypeToken
@@ -89,6 +90,7 @@ class BackupViewModel(
         viewModelScope.launch {
             try {
                 val container = tripRepository.getAllDataForBackup()
+                    .copy(settings = userPreferencesRepository.settingsForBackup())
                 val gson = Gson()
                 val json = gson.toJson(container)
 
@@ -133,6 +135,11 @@ class BackupViewModel(
 
                 if (restoredContainer != null) {
                     tripRepository.restoreFullBackup(restoredContainer)
+                    restoredContainer.settings?.let {
+                        userPreferencesRepository.restoreSettings(it)
+                        // Tracking settings may have changed.
+                        TrackingController(getApplication()).refreshMonitoring()
+                    }
                     Toast.makeText(getApplication(), R.string.import_successful, Toast.LENGTH_SHORT).show()
                 } else {
                     Toast.makeText(getApplication(), R.string.import_failed, Toast.LENGTH_SHORT).show()

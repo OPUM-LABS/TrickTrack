@@ -163,7 +163,8 @@ class PdfGenerator {
 
         // 2. Monthly Lists
         val orderedColumns = listOf("DATE", "START_TIME", "END_TIME", "START_LOCATION", "END_LOCATION", "DISTANCE", "TYPE", "EXPENSES")
-            .filter { columns.contains(it.replace("_TIME", "")) }
+            // The export option for both time columns is "TIME".
+            .filter { columns.contains(if (it.endsWith("_TIME")) "TIME" else it) }
         val columnWidths = getColumnWidths(orderedColumns, isExpenseEnabled)
 
         groupedByMonth.forEach { (month, monthTrips) ->

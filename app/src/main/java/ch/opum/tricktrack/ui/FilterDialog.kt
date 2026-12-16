@@ -66,11 +66,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.opum.tricktrack.R
+import ch.opum.tricktrack.domain.TripRules
 import ch.opum.tricktrack.data.CarBrandHelper
 import ch.opum.tricktrack.data.VehicleEntity
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Calendar
+import java.util.TimeZone
 import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -86,8 +88,9 @@ fun FilterDialog(
 ) {
     var keyword by rememberSaveable { mutableStateOf(currentFilterState.keyword) }
     var selectedType by remember { mutableStateOf(currentFilterState.type.takeIf { it != TripType.ALL }) }
-    var startDate by rememberSaveable { mutableStateOf(currentFilterState.startDate) }
-    var endDate by rememberSaveable { mutableStateOf(currentFilterState.endDate) }
+    // The dialog keeps the picker's values (UTC midnights); the filter holds local start and end of day.
+    var startDate by rememberSaveable { mutableStateOf(currentFilterState.startDate?.let { TripRules.utcMidnightOf(it) }) }
+    var endDate by rememberSaveable { mutableStateOf(currentFilterState.endDate?.let { TripRules.utcMidnightOf(it) }) }
     var selectedVehicleIds by remember { mutableStateOf(currentFilterState.vehicleIds) }
 
     var showRangePicker by rememberSaveable { mutableStateOf(value = false) }
@@ -279,22 +282,11 @@ fun FilterDialog(
                 ) {
                     DialogDeclineButton(onClick = onDismiss)
                     DialogAcceptButton(onClick = {
-                        val endOfDay = endDate?.let {
-                            val calendar = Calendar.getInstance()
-                            calendar.apply {
-                                timeInMillis = it
-                                set(Calendar.HOUR_OF_DAY, 23)
-                                set(Calendar.MINUTE, 59)
-                                set(Calendar.SECOND, 59)
-                                set(Calendar.MILLISECOND, 999)
-                            }.timeInMillis
-                        }
-
                         val newState = FilterState(
                             keyword = keyword,
                             type = selectedType ?: TripType.ALL,
-                            startDate = startDate,
-                            endDate = endOfDay,
+                            startDate = startDate?.let { TripRules.localStartOfDay(it) },
+                            endDate = endDate?.let { TripRules.localEndOfDay(it) },
                             vehicleIds = selectedVehicleIds
                         )
                         scope.launch { sheetState.hide() }.invokeOnCompletion {
@@ -309,12 +301,7 @@ fun FilterDialog(
     }
 
     if (showRangePicker) {
-        val today = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val today = TripRules.utcMidnightOf(Calendar.getInstance())
 
         val dateRangePickerState = rememberDateRangePickerState(
             initialSelectedStartDateMillis = startDate ?: today,
@@ -374,7 +361,10 @@ fun DateRangeSelectionField(
     onClick: () -> Unit
 ) {
     val locale = LocalLocale.current.platformLocale
-    val formatter = remember(locale) { DateFormat.getDateInstance(DateFormat.MEDIUM, locale) }
+    // The values are the picker's UTC midnights: formatted in UTC so they show the picked days.
+    val formatter = remember(locale) {
+        DateFormat.getDateInstance(DateFormat.MEDIUM, locale).apply { timeZone = TimeZone.getTimeZone("UTC") }
+    }
 
     val dateText = if ((startDate != null) && (endDate != null)) {
         "${formatter.format(Date(startDate))} – ${formatter.format(Date(endDate))}"

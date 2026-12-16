@@ -21,6 +21,17 @@ interface TripDao {
     @Update
     suspend fun update(trip: Trip)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM trips WHERE date = :startMs)")
+    suspend fun existsStartingAt(startMs: Long): Boolean
+
+    /** Replaces a trip's start address only while it is still [expected] (set by the address lookup). */
+    @Query("UPDATE trips SET startLoc = :address WHERE id = :id AND startLoc = :expected")
+    suspend fun replaceStartLoc(id: Long, expected: String, address: String)
+
+    /** Replaces a trip's end address only while it is still [expected] (set by the address lookup). */
+    @Query("UPDATE trips SET endLoc = :address WHERE id = :id AND endLoc = :expected")
+    suspend fun replaceEndLoc(id: Long, expected: String, address: String)
+
     @Update
     suspend fun updateTrips(trips: List<Trip>)
 

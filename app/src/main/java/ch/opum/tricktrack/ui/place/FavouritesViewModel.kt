@@ -41,6 +41,7 @@ import java.util.concurrent.TimeUnit
 import ch.opum.tricktrack.data.AppHttpClient
 import okhttp3.Request
 import kotlin.time.Duration.Companion.milliseconds
+import java.util.Locale
 
 class FavouritesViewModel(
     application: Application,
@@ -328,13 +329,17 @@ class FavouritesViewModel(
         _nameSuggestions.value = emptyList()
     }
 
-    fun addPlace(name: String, latitude: Double, longitude: Double) {
+    /** [address]: what the dialog shows; used when the address can't be looked up (offline). */
+    fun addPlace(name: String, latitude: Double, longitude: Double, address: String = "") {
         viewModelScope.launch(Dispatchers.IO) {
-            val canonicalAddress = geocoderHelper.getAddressFromLocation(latitude, longitude)
-
+            val looked = geocoderHelper.getAddressFromLocation(latitude, longitude)
             val savedPlace = SavedPlace(
                 name = name,
-                address = canonicalAddress, // Use the canonical address
+                address = if (geocoderHelper.isPendingAddress(looked)) {
+                    address.ifBlank { String.format(Locale.ROOT, "%.5f, %.5f", latitude, longitude) }
+                } else {
+                    looked
+                },
                 latitude = latitude,
                 longitude = longitude
             )
@@ -342,24 +347,30 @@ class FavouritesViewModel(
         }
     }
 
+    /**
+     * Saves an edited favourite. An address the user typed or picked is kept as it is; only a moved point with an
+     * unchanged address text is looked up again. A failed lookup (offline) never replaces the address with the
+     * "pending" placeholder.
+     */
     fun updatePlace(
         place: SavedPlace,
         newName: String,
-        newAddress: String, // This newAddress might be from user input, not necessarily canonical
+        newAddress: String,
         newLatitude: Double?,
         newLongitude: Double?
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            val canonicalAddress = if (newLatitude != null && newLongitude != null) {
-                geocoderHelper.getAddressFromLocation(newLatitude, newLongitude)
-            } else {
-                // If lat/lng are not changed, try to geocode the newAddress text, or keep old
-                geocoderHelper.getAddressFromName(newAddress)
+            val moved = newLatitude != null && newLongitude != null &&
+                (newLatitude != place.latitude || newLongitude != place.longitude)
+            val address = when {
+                newAddress.isNotBlank() && newAddress != place.address -> newAddress
+                moved -> geocoderHelper.getAddressFromLocation(newLatitude, newLongitude)
+                    .takeUnless { geocoderHelper.isPendingAddress(it) } ?: place.address
+                else -> place.address
             }
-
             val updatedPlace = place.copy(
                 name = newName,
-                address = canonicalAddress, // Use the canonical address
+                address = address,
                 latitude = newLatitude ?: place.latitude,
                 longitude = newLongitude ?: place.longitude
             )

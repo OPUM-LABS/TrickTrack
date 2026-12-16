@@ -22,11 +22,11 @@ object ActiveTripRecoveryHelper {
         scope: CoroutineScope
     ) {
         val checkpoint = ActiveTripCheckpointManager.getCheckpoint(context) ?: return
-        ActiveTripCheckpointManager.clearCheckpoint(context)
 
         // Only recover if trip had minimal movement (e.g. >= 50m)
         if (checkpoint.distanceMeters < 50f) {
             AppLogger.log("ActiveTripRecoveryHelper", "Checkpoint distance too short (${checkpoint.distanceMeters}m). Discarding.")
+            ActiveTripCheckpointManager.clearCheckpointOf(context, checkpoint.startTime)
             return
         }
 
@@ -34,6 +34,13 @@ object ActiveTripRecoveryHelper {
 
         scope.launch(Dispatchers.IO) {
             try {
+                // The checkpoint is cleared only after the trip is saved, so a crash here loses nothing; a trip the
+                // service saved just before it died is not saved again.
+                if (repository.existsTripStartingAt(checkpoint.startTime)) {
+                    AppLogger.log("ActiveTripRecoveryHelper", "Trip of the checkpoint is already saved. Discarding checkpoint.")
+                    ActiveTripCheckpointManager.clearCheckpointOf(context, checkpoint.startTime)
+                    return@launch
+                }
                 val offlinePendingAddress = context.getString(R.string.address_pending_offline)
                 val isSmartLocationEnabled = userPreferencesRepository.isSmartLocationEnabled.first()
                 val smartLocationRadius = userPreferencesRepository.smartLocationRadius.first()
@@ -88,6 +95,7 @@ object ActiveTripRecoveryHelper {
                 )
 
                 val newId = repository.insert(trip)
+                ActiveTripCheckpointManager.clearCheckpointOf(context, checkpoint.startTime)
                 val tripWithId = trip.copy(id = newId)
                 val distanceUnit = userPreferencesRepository.distanceUnit.first()
                 TripNotificationManager.sendTripReviewNotification(context, tripWithId, distanceUnit)

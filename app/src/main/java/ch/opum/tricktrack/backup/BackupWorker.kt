@@ -58,24 +58,20 @@ class BackupWorker(
         val backupFrequency = userPreferences[PreferencesKeys.BACKUP_FREQUENCY] ?: "DAILY"
         val today = Calendar.getInstance()
 
-        val shouldBackup = when (backupFrequency) {
-            "DAILY" -> true
-            "WEEKLY" -> {
-                val backupDay = userPreferences[PreferencesKeys.BACKUP_DAY_OF_WEEK] ?: Calendar.SUNDAY
-                today.get(Calendar.DAY_OF_WEEK) == backupDay
-            }
-            "MONTHLY" -> {
-                val backupDay = userPreferences[PreferencesKeys.BACKUP_DAY_OF_MONTH] ?: 1
-                today.get(Calendar.DAY_OF_MONTH) == backupDay
-            }
-            else -> false
-        }
+        val lastBackupTime = userPreferences[PreferencesKeys.LAST_AUTO_BACKUP_TIMESTAMP] ?: 0L
+        // Same defaults as the settings screen (UserPreferencesRepository): Monday, the 1st.
+        val shouldBackup = BackupFiles.isDue(
+            frequency = backupFrequency,
+            dayOfWeek = userPreferences[PreferencesKeys.BACKUP_DAY_OF_WEEK] ?: Calendar.MONDAY,
+            dayOfMonth = userPreferences[PreferencesKeys.BACKUP_DAY_OF_MONTH] ?: 1,
+            lastBackupMs = lastBackupTime,
+            now = today,
+        )
 
         if (!shouldBackup) {
             return Result.success()
         }
 
-        val lastBackupTime = userPreferences[PreferencesKeys.LAST_AUTO_BACKUP_TIMESTAMP] ?: 0L
         val nowMs = System.currentTimeMillis()
         val eighteenHoursMs = 18 * 60 * 60 * 1000L
 
@@ -90,7 +86,9 @@ class BackupWorker(
         try {
             // Same format as the manual backup (trips, places, drivers, companies, vehicles), so restoring an
             // automatic backup brings everything back.
-            val backupJson = Gson().toJson(tripRepository.getAllDataForBackup())
+            val backupJson = Gson().toJson(
+                tripRepository.getAllDataForBackup().copy(settings = userPreferencesRepository.settingsForBackup())
+            )
 
             val backupDir = DocumentFile.fromTreeUri(application, backupFolderUriString.toUri())
             if (backupDir != null && backupDir.canWrite()) {

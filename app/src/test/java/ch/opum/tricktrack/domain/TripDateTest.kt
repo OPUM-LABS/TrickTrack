@@ -52,4 +52,25 @@ class TripDateTest {
         val end = TripRules.endAt(start, 9, 43)
         assertEquals(16, end[Calendar.DAY_OF_MONTH])
     }
+
+    @Test
+    fun filterCoversTheWholeLocalDay() {
+        val saved = TimeZone.getDefault()
+        try {
+            for (zone in listOf("Europe/Zurich", "America/Los_Angeles", "Asia/Tokyo")) {
+                TimeZone.setDefault(TimeZone.getTimeZone(zone))
+                val pickedDec16 = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { clear(); set(2026, Calendar.DECEMBER, 16) }.timeInMillis
+                val from = Calendar.getInstance().apply { timeInMillis = TripRules.localStartOfDay(pickedDec16) }
+                val to = Calendar.getInstance().apply { timeInMillis = TripRules.localEndOfDay(pickedDec16) }
+                assertEquals(zone, 16, from[Calendar.DAY_OF_MONTH])
+                assertEquals(zone, 0, from[Calendar.HOUR_OF_DAY])
+                assertEquals(zone, 16, to[Calendar.DAY_OF_MONTH])
+                assertEquals(zone, 23, to[Calendar.HOUR_OF_DAY])
+                // Reopening the filter shows the same day in the picker.
+                assertEquals(zone, pickedDec16, TripRules.utcMidnightOf(from.timeInMillis))
+            }
+        } finally {
+            TimeZone.setDefault(saved)
+        }
+    }
 }

@@ -3,9 +3,12 @@ package ch.opum.tricktrack
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import ch.opum.tricktrack.logging.AppLogger
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class NotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -18,11 +21,22 @@ class NotificationReceiver : BroadcastReceiver() {
         when (intent.action) {
             ACTION_ACCEPT_TRIP -> {
                 AppLogger.log("NotificationReceiver", "Accepting trip: $tripId")
+                val pendingResult = goAsync()
                 application.applicationScope.launch(Dispatchers.IO) {
-                    val trip = repository.getTripById(tripId)
-                    trip?.let {
-                        repository.updateTrip(it.copy(isConfirmed = true))
-                        TripNotificationManager.cancelTripNotification(context, tripId)
+                    try {
+                        // Same rules as approving in Review: odometer chain, older trips of the vehicle first.
+                        val prefs = application.userPreferencesRepository
+                        val done = application.tripActions.approveFromNotification(
+                            tripId, prefs.defaultIsBusiness.first(), prefs.isOdometerModeEnabled.first()
+                        )
+                        if (!done) {
+                            AppLogger.log("NotificationReceiver", "Trip $tripId waits for an older trip of its vehicle.")
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(context, R.string.review_approve_older_trip_first, Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    } finally {
+                        pendingResult.finish()
                     }
                 }
             }

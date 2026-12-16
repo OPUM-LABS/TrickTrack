@@ -9,6 +9,7 @@ import ch.opum.tricktrack.data.PhotonGeocoder
 import ch.opum.tricktrack.data.place.SavedPlace
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import kotlin.math.abs
 
 class GeocoderHelper(private val context: Context) {
@@ -25,6 +26,9 @@ class GeocoderHelper(private val context: Context) {
     // which sends coordinates to Google on most devices.
     private val photon by lazy { PhotonGeocoder(context) }
 
+    /** The placeholder [getAddressFromLocation] returns when it couldn't look the address up. */
+    fun isPendingAddress(address: String): Boolean = address == context.getString(R.string.address_pending_offline)
+
     suspend fun getAddressFromLocation(
         lat: Double?,
         lng: Double?
@@ -35,9 +39,12 @@ class GeocoderHelper(private val context: Context) {
 
         try {
             val best = PhotonAddressFormatter.pickBestReverse(photon.reverse(lat, lng), lat, lng)
-            PhotonAddressFormatter.format(best)?.takeIf { it.isNotBlank() } ?: pending
+            // The server answered but knows no address here: show the coordinates instead of "pending", which
+            // would be looked up again every time the phone goes online.
+            PhotonAddressFormatter.format(best)?.takeIf { it.isNotBlank() }
+                ?: String.format(Locale.ROOT, "%.5f, %.5f", lat, lng)
         } catch (_: Exception) {
-            pending
+            pending // Network or server error: try again later.
         }
     }
 

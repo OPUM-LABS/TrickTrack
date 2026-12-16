@@ -146,6 +146,7 @@ import ch.opum.tricktrack.ui.components.ColorPickerDialog
 import ch.opum.tricktrack.ui.components.ExpandableSettingsGroup
 import ch.opum.tricktrack.ui.components.SettingHelpBox
 import ch.opum.tricktrack.ui.troubleshooting.TroubleshootingViewModel
+import ch.opum.tricktrack.domain.SettingLimits
 import ch.opum.tricktrack.util.DecimalInput
 import ch.opum.tricktrack.util.DistanceFormatter
 import ch.opum.tricktrack.data.VehicleEntity
@@ -934,6 +935,7 @@ fun SettingsScreen(
                                         DialogAcceptButton(onClick = {
                                             val inputVal = tempRadius.toIntOrNull() ?: displayRadius
                                             val meters = DistanceFormatter.convertDisplayRadiusToMeters(inputVal, distanceUnit)
+                                                .coerceIn(SettingLimits.WAKE_UP_RADIUS_M)
                                             viewModel.setDistanceMonitoringRadius(meters)
                                             scope.launch { dSheetState.hide() }.invokeOnCompletion {
                                                 if (!dSheetState.isVisible) showDistanceDialog = false
@@ -1069,8 +1071,8 @@ fun SettingsScreen(
                             .fillMaxWidth()
                             .onFocusChanged { focusState ->
                                 if (!focusState.isFocused) {
-                                    val seconds = localStillnessTimer.toIntOrNull() ?: 60
-                                    viewModel.setStillnessTimer(seconds)
+                                    val seconds = (localStillnessTimer.toIntOrNull() ?: stillnessTimer).coerceIn(SettingLimits.STILLNESS_S)
+                                    if (seconds != stillnessTimer) viewModel.setStillnessTimer(seconds)
                                     localStillnessTimer = seconds.toString()
                                 }
                             },
@@ -1094,10 +1096,16 @@ fun SettingsScreen(
                             .fillMaxWidth()
                             .onFocusChanged { focusState ->
                                 if (!focusState.isFocused) {
+                                    // Saved only when changed: converting mph back to km/h on every visit would drift.
                                     val inputVal = localMinSpeed.toIntOrNull() ?: displayMinSpeed
-                                    val speedKmh = DistanceFormatter.speedToKmh(inputVal.toDouble(), distanceUnit).roundToInt()
-                                    viewModel.setMinSpeed(speedKmh)
-                                    localMinSpeed = inputVal.toString()
+                                    if (inputVal != displayMinSpeed) {
+                                        val speedKmh = DistanceFormatter.speedToKmh(inputVal.toDouble(), distanceUnit).roundToInt()
+                                            .coerceIn(SettingLimits.MIN_SPEED_KMH)
+                                        viewModel.setMinSpeed(speedKmh)
+                                        localMinSpeed = DistanceFormatter.convertSpeed(speedKmh.toDouble(), distanceUnit).roundToInt().toString()
+                                    } else {
+                                        localMinSpeed = displayMinSpeed.toString()
+                                    }
                                 }
                             },
                         isFilled = true
@@ -1125,9 +1133,14 @@ fun SettingsScreen(
                             .onFocusChanged { focusState ->
                                 if (!focusState.isFocused) {
                                     val inputVal = localMinTripDistance.toIntOrNull() ?: displayMinTripDistance
-                                    val meters = DistanceFormatter.convertDisplayRadiusToMeters(inputVal, distanceUnit)
-                                    viewModel.setMinTripDistance(meters)
-                                    localMinTripDistance = inputVal.toString()
+                                    if (inputVal != displayMinTripDistance) {
+                                        val meters = DistanceFormatter.convertDisplayRadiusToMeters(inputVal, distanceUnit)
+                                            .coerceIn(SettingLimits.MIN_TRIP_DISTANCE_M)
+                                        viewModel.setMinTripDistance(meters)
+                                        localMinTripDistance = DistanceFormatter.convertMetersToDisplayRadius(meters, distanceUnit).toString()
+                                    } else {
+                                        localMinTripDistance = displayMinTripDistance.toString()
+                                    }
                                 }
                             },
                         isFilled = true
@@ -1325,9 +1338,14 @@ fun SettingsScreen(
                                 .onFocusChanged { focusState ->
                                     if (!focusState.isFocused) {
                                         val inputVal = localRadius.toIntOrNull() ?: displayRadius
-                                        val meters = DistanceFormatter.convertDisplayRadiusToMeters(inputVal, distanceUnit)
-                                        viewModel.setSmartLocationRadius(meters)
-                                        localRadius = inputVal.toString()
+                                        if (inputVal != displayRadius) {
+                                            val meters = DistanceFormatter.convertDisplayRadiusToMeters(inputVal, distanceUnit)
+                                                .coerceIn(SettingLimits.SMART_LOCATION_RADIUS_M)
+                                            viewModel.setSmartLocationRadius(meters)
+                                            localRadius = DistanceFormatter.convertMetersToDisplayRadius(meters, distanceUnit).toString()
+                                        } else {
+                                            localRadius = displayRadius.toString()
+                                        }
                                     }
                                 },
                             isFilled = true

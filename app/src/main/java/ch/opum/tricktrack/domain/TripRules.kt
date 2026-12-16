@@ -1,5 +1,6 @@
 package ch.opum.tricktrack.domain
 
+import ch.opum.tricktrack.data.DaySchedule
 import ch.opum.tricktrack.data.ScheduleSettings
 import ch.opum.tricktrack.data.ScheduleTypeTarget
 import ch.opum.tricktrack.data.Trip
@@ -28,14 +29,17 @@ object TripRules {
     const val TYPE_BUSINESS = "Business"
     const val TYPE_PERSONAL = "Personal"
 
-    fun matches(trip: Trip, filter: FilterState): Boolean {
+    /** [shown]: the trip as the list shows it (favourite names instead of addresses), also searched by keyword. */
+    fun matches(trip: Trip, filter: FilterState, shown: Trip? = null): Boolean {
         val matchesType = filter.type == TripType.ALL ||
             (filter.type == TripType.BUSINESS && trip.type == TYPE_BUSINESS) ||
             (filter.type == TripType.PERSONAL && trip.type == TYPE_PERSONAL)
         val matchesKeyword = filter.keyword.isEmpty() ||
             trip.startLoc.contains(filter.keyword, ignoreCase = true) ||
             trip.endLoc.contains(filter.keyword, ignoreCase = true) ||
-            trip.description?.contains(filter.keyword, ignoreCase = true) == true
+            trip.description?.contains(filter.keyword, ignoreCase = true) == true ||
+            shown?.startLoc?.contains(filter.keyword, ignoreCase = true) == true ||
+            shown?.endLoc?.contains(filter.keyword, ignoreCase = true) == true
         val matchesStartDate = filter.startDate == null || trip.date.time >= filter.startDate
         val matchesEndDate = filter.endDate == null || trip.date.time <= filter.endDate
         val matchesVehicle = filter.vehicleIds.isEmpty() || (trip.vehicleId != null && trip.vehicleId in filter.vehicleIds)
@@ -43,8 +47,22 @@ object TripRules {
     }
 
     /** The trips that match [filter], without those waiting to be deleted or discarded ([hiddenIds]). */
-    fun filter(trips: List<TripWithVehicle>, filter: FilterState, hiddenIds: Set<Long> = emptySet()): List<TripWithVehicle> =
-        trips.filter { it.trip.id !in hiddenIds && matches(it.trip, filter) }
+    fun filter(
+        trips: List<TripWithVehicle>,
+        filter: FilterState,
+        hiddenIds: Set<Long> = emptySet(),
+        shown: Map<Long, Trip> = emptyMap(),
+    ): List<TripWithVehicle> =
+        trips.filter { it.trip.id !in hiddenIds && matches(it.trip, filter, shown[it.trip.id]) }
+
+    /**
+     * The trip to store after editing [shown], the copy the screen showed (favourite names instead of addresses).
+     * An address the user left as shown keeps [stored]'s real address; an edited one is taken as typed.
+     */
+    fun keepStoredAddresses(edited: Trip, shown: Trip, stored: Trip): Trip = edited.copy(
+        startLoc = if (edited.startLoc == shown.startLoc) stored.startLoc else edited.startLoc,
+        endLoc = if (edited.endLoc == shown.endLoc) stored.endLoc else edited.endLoc,
+    )
 
     fun startOfDay(date: Date): Long = Calendar.getInstance().apply {
         time = date
@@ -329,20 +347,25 @@ object TripRules {
             else -> return ScheduleTypeTarget.NONE
         }
         val daySchedule = settings.dailySchedules[dayOfWeek] ?: return ScheduleTypeTarget.NONE
-        if (!daySchedule.isEnabled) return settings.outsideTarget
-
         val currentTime = LocalTime.of(now[Calendar.HOUR_OF_DAY], now[Calendar.MINUTE])
-        val startTime = if (settings.isCustomizeIndividualDays) LocalTime.of(daySchedule.startHour, daySchedule.startMinute)
-        else LocalTime.of(settings.globalStartHour, settings.globalStartMinute)
-        val endTime = if (settings.isCustomizeIndividualDays) LocalTime.of(daySchedule.endHour, daySchedule.endMinute)
-        else LocalTime.of(settings.globalEndHour, settings.globalEndMinute)
 
-        val isWithinTime = if (!startTime.isAfter(endTime)) {
-            !currentTime.isBefore(startTime) && !currentTime.isAfter(endTime)
-        } else {
-            !currentTime.isBefore(startTime) || !currentTime.isAfter(endTime)
+        fun startOf(day: DaySchedule) = if (settings.isCustomizeIndividualDays) LocalTime.of(day.startHour, day.startMinute)
+            else LocalTime.of(settings.globalStartHour, settings.globalStartMinute)
+        fun endOf(day: DaySchedule) = if (settings.isCustomizeIndividualDays) LocalTime.of(day.endHour, day.endMinute)
+            else LocalTime.of(settings.globalEndHour, settings.globalEndMinute)
+
+        // Today's window; one that runs over midnight only covers this evening here.
+        val inToday = daySchedule.isEnabled && run {
+            val start = startOf(daySchedule)
+            val end = endOf(daySchedule)
+            if (!start.isAfter(end)) !currentTime.isBefore(start) && !currentTime.isAfter(end)
+            else !currentTime.isBefore(start)
         }
-        return if (isWithinTime) settings.insideTarget else settings.outsideTarget
+        // After midnight, yesterday's window may still run (Monday 22:00-02:00 covers Tuesday 01:00).
+        val inYesterdaysNight = settings.dailySchedules[dayOfWeek.minus(1)]?.takeIf { it.isEnabled }?.let { yesterday ->
+            startOf(yesterday).isAfter(endOf(yesterday)) && !currentTime.isAfter(endOf(yesterday))
+        } ?: false
+        return if (inToday || inYesterdaysNight) settings.insideTarget else settings.outsideTarget
     }
 
     /**
@@ -389,6 +412,24 @@ object TripRules {
         clear()
         set(local[Calendar.YEAR], local[Calendar.MONTH], local[Calendar.DAY_OF_MONTH])
     }.timeInMillis
+
+    /** The first millisecond of the picked day in local time (a date filter's start). */
+    fun localStartOfDay(pickedUtcMillis: Long): Long = onPickedDate(
+        Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        },
+        pickedUtcMillis
+    ).timeInMillis
+
+    /** The last millisecond of the picked day in local time (a date filter's end). */
+    fun localEndOfDay(pickedUtcMillis: Long): Long = onPickedDate(
+        Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999)
+        },
+        pickedUtcMillis
+    ).timeInMillis
+
+    fun utcMidnightOf(localMillis: Long): Long = utcMidnightOf(Calendar.getInstance().apply { timeInMillis = localMillis })
 
     fun onPickedDate(local: Calendar, pickedUtcMillis: Long): Calendar {
         val picked = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = pickedUtcMillis }

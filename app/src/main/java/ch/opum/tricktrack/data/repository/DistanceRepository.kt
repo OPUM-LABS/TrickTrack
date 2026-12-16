@@ -11,6 +11,7 @@ import org.json.JSONObject
 import org.osmdroid.util.GeoPoint
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.round
+import java.util.Locale
 
 class DistanceRepository(context: Context) {
 
@@ -34,6 +35,8 @@ class DistanceRepository(context: Context) {
             client.newCall(request).execute().use { response ->
                 if (response.isSuccessful) {
                     val jsonObject = JSONObject(response.body.string())
+                    // OSRM answers 200 with code "NoRoute" / "NoSegment" when it finds no route.
+                    if (jsonObject.optString("code") != "Ok") return@use null
                     val distanceInMeters = jsonObject.getJSONArray("routes").getJSONObject(0).getDouble("distance")
                     val distanceInKm = distanceInMeters / 1000.0
                     round(distanceInKm * 10) / 10
@@ -50,12 +53,13 @@ class DistanceRepository(context: Context) {
     }
 
     suspend fun getOsrmRouteGeometry(startLat: Double, startLon: Double, endLat: Double, endLon: Double): List<GeoPoint>? = withContext(Dispatchers.IO) {
-        val cacheKey = "%.5f,%.5f;%.5f,%.5f".format(startLat, startLon, endLat, endLon)
+        val baseUrl = prefs.getOsrmUrl().trim().removeSuffix("/")
+        // Per server: after switching to another OSRM server, its routes are loaded, not the old server's.
+        val cacheKey = baseUrl + "|" + String.format(Locale.ROOT, "%.5f,%.5f;%.5f,%.5f", startLat, startLon, endLat, endLon)
         routeCache[cacheKey]?.let {
             return@withContext it
         }
 
-        val baseUrl = prefs.getOsrmUrl().trim().removeSuffix("/")
         val url = "$baseUrl/$startLon,$startLat;$endLon,$endLat?overview=full&geometries=geojson&continue_straight=false&approaches=unrestricted;unrestricted"
         val request = Request.Builder().url(url).build()
 
@@ -64,6 +68,7 @@ class DistanceRepository(context: Context) {
                 if (response.isSuccessful) {
                     val responseData = response.body.string()
                     val jsonObject = JSONObject(responseData)
+                    if (jsonObject.optString("code") != "Ok") return@withContext null
                     val routes = jsonObject.optJSONArray("routes")
                     if (routes != null && routes.length() > 0) {
                         val geometry = routes.getJSONObject(0).optJSONObject("geometry")

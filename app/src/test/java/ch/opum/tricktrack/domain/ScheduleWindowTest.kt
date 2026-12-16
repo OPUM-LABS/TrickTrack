@@ -55,4 +55,27 @@ class ScheduleWindowTest {
         )
         assertAt(at(17, 2, 1), TripRules.nextTrackingWindowChange(night, at(16, 23, 0)))
     }
+
+    private val nightShift = settings.copy(
+        isCustomizeIndividualDays = true,
+        dailySchedules = DayOfWeek.entries.associateWith { DaySchedule(it.value <= 5, 22, 0, 2, 0) },
+    )
+
+    @Test
+    fun afterMidnightYesterdaysNightWindowStillCounts() {
+        // Friday 22:00-02:00: Saturday 01:00 is inside, although Saturday itself has no window.
+        assertEquals(ScheduleTypeTarget.BUSINESS, TripRules.activeScheduleTarget(true, nightShift, at(19, 1, 0)))
+    }
+
+    @Test
+    fun afterMidnightWithoutAWindowYesterdayIsOutside() {
+        // Sunday has no window, so Monday 01:00 is outside, although Monday has one (from 22:00).
+        assertEquals(ScheduleTypeTarget.NONE, TripRules.activeScheduleTarget(true, nightShift, at(21, 1, 0)))
+    }
+
+    @Test
+    fun anOvernightWindowStartsInTheEvening() {
+        assertEquals(ScheduleTypeTarget.BUSINESS, TripRules.activeScheduleTarget(true, nightShift, at(21, 22, 30)))
+        assertEquals(ScheduleTypeTarget.NONE, TripRules.activeScheduleTarget(true, nightShift, at(21, 21, 59)))
+    }
 }

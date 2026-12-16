@@ -63,9 +63,16 @@ class TripListViewModel(
 
     /** The approved trips the filter lets through, without those waiting to be deleted. */
     val confirmedTrips: StateFlow<List<TripWithVehicle>> = combine(
-        repository.confirmedTrips, _filterState, _pendingDeletedTrips
-    ) { trips, filter, pending ->
-        TripRules.filter(trips, filter, pending.map { it.trip.id }.toSet())
+        repository.confirmedTrips, _filterState, _pendingDeletedTrips, prefs.isSmartLocationEnabled, prefs.smartLocationRadius
+    ) { trips, filter, pending, smartEnabled, smartRadius ->
+        // A keyword also finds the favourite names the list shows instead of addresses.
+        val shown = if (filter.keyword.isNotEmpty() && smartEnabled) {
+            SmartAddresses.apply(trips, geocoderHelper, repository.getSavedPlacesList(), true, smartRadius)
+                .associate { it.trip.id to it.trip }
+        } else {
+            emptyMap()
+        }
+        TripRules.filter(trips, filter, pending.map { it.trip.id }.toSet(), shown)
     }.whileShown(viewModelScope, emptyList())
 
     val groupedTrips: StateFlow<List<TripGroup>> = combine(
@@ -109,8 +116,11 @@ class TripListViewModel(
         return allConfirmedTrips.value.map { it.trip }.filter { it.id in ids }.sortedBy { it.date.time }
     }
 
-    fun validateMerge(selected: List<Trip>): MergeValidationResult =
-        TripRules.validateMerge(selected, allConfirmedTrips.value.map { it.trip })
+    /** Trips waiting to be deleted (undo still shown) don't count: they no longer sit between the selected ones. */
+    fun validateMerge(selected: List<Trip>): MergeValidationResult {
+        val pendingIds = _pendingDeletedTrips.value.map { it.trip.id }.toSet()
+        return TripRules.validateMerge(selected, allConfirmedTrips.value.map { it.trip }.filter { it.id !in pendingIds })
+    }
 
     /** Hides the trip and offers undo; [trip] must be in the list. Trips not in it are deleted at once. */
     fun deleteTrip(trip: Trip) {

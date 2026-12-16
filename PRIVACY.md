@@ -12,7 +12,7 @@ TrickTrack is designed with a privacy-first approach. All trip logs, route coord
 
 * **No Server Uploads:** We do not operate remote application servers to collect, upload, or back up Your logbook records.
 
-* **No Cloud Backup of Trip Data:** Your trip data (trips, routes, places, vehicles) is excluded from Android's automatic Google Drive backup; only app settings are included. Use the in-app backup function to save Your logbook.
+* **No Cloud Backup of Trip Data:** Your trip data (trips, routes, places, vehicles) is excluded from Android's automatic Google Drive backup; only app settings are included. Use the in-app backup function to save Your logbook. An in-app backup file holds Your logbook and Your app settings (including the Bluetooth devices You chose as trip triggers) and is saved only to the location You choose.
 
 * **No User Accounts:** You are not required to create an account, register, or sign in to use the Application.
 

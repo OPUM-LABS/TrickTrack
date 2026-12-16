@@ -167,9 +167,12 @@ fun EditTripDialog(
     val allVehicles by editViewModel.allVehicles.collectAsStateWithLifecycle()
     var selectedVehicle by remember(trip, allVehicles) {
         mutableStateOf(
-            value = trip?.vehicleId?.let { id -> allVehicles.find { it.id == id } }
-                ?: editViewModel.defaultVehicle.value
-                ?: allVehicles.firstOrNull()
+            // A trip whose vehicle was deleted shows no vehicle (it isn't moved to the default vehicle unasked).
+            value = if (trip?.vehicleId != null) {
+                allVehicles.find { it.id == trip.vehicleId }
+            } else {
+                editViewModel.defaultVehicle.value ?: allVehicles.firstOrNull()
+            }
         )
     }
     var vehicleExpanded by rememberSaveable { mutableStateOf(false) }
@@ -191,27 +194,6 @@ fun EditTripDialog(
         )
     }
 
-    // Each odometer field keeps the exact reading (km) it was filled with: while its text is unchanged, that value
-    // is used, so opening and saving a trip never rounds its readings (see OdometerInput).
-    var startOdometerExactKm by remember(trip, distanceUnit, selectedVehicle) {
-        mutableStateOf(trip?.startOdometer ?: initialStartOdoKm)
-    }
-    var startOdometerText by remember(trip, distanceUnit, selectedVehicle) {
-        mutableStateOf(startOdometerExactKm?.let { OdometerInput.format(it, distanceUnit) } ?: "")
-    }
-
-    var odometerExactKm by remember(trip, distanceUnit, selectedVehicle) {
-        mutableStateOf(
-            trip?.endOdometer ?: run {
-                val dist = trip?.gpsDistance ?: trip?.distance ?: 0.0
-                if (trip != null && dist > 0 && initialStartOdoKm != null) initialStartOdoKm + dist else null
-            }
-        )
-    }
-    var odometerText by remember(trip, distanceUnit, selectedVehicle) {
-        mutableStateOf(odometerExactKm?.let { OdometerInput.format(it, distanceUnit) } ?: "")
-    }
-
     // Where the trip starts by the chain alone (previous trip's end, or the vehicle's reading), ignoring its own start.
     val defaultChainStartKm = remember(trip, selectedVehicle, selectedStartDate.value.timeInMillis) {
         editViewModel.getChainStartOdometer(
@@ -221,6 +203,42 @@ fun EditTripDialog(
         )
     } ?: 0.0
     val defaultChainStartFormatted = OdometerInput.format(defaultChainStartKm, distanceUnit)
+
+    // A trip moved to another vehicle in this sheet: its readings belonged to the old vehicle. It keeps its odometer
+    // distance but starts where the new vehicle's chain is (as moving trips in bulk edit does).
+    val movedOdometerDistanceKm = if (
+        trip != null && selectedVehicle != null && selectedVehicle?.id != trip.vehicleId &&
+        trip.startOdometer != null && trip.endOdometer != null
+    ) {
+        (trip.endOdometer - trip.startOdometer).coerceAtLeast(0.0)
+    } else {
+        null
+    }
+
+    // A new trip's readings follow its date: a backdated trip starts where the chain was on that day.
+    val newTripDateKey = if (trip == null) selectedStartDate.value.timeInMillis else 0L
+
+    // Each odometer field keeps the exact reading (km) it was filled with: while its text is unchanged, that value
+    // is used, so opening and saving a trip never rounds its readings (see OdometerInput).
+    var startOdometerExactKm by remember(trip, distanceUnit, selectedVehicle, newTripDateKey) {
+        mutableStateOf(if (movedOdometerDistanceKm != null) defaultChainStartKm else trip?.startOdometer ?: initialStartOdoKm)
+    }
+    var startOdometerText by remember(trip, distanceUnit, selectedVehicle, newTripDateKey) {
+        mutableStateOf(startOdometerExactKm?.let { OdometerInput.format(it, distanceUnit) } ?: "")
+    }
+
+    var odometerExactKm by remember(trip, distanceUnit, selectedVehicle, newTripDateKey) {
+        mutableStateOf(
+            movedOdometerDistanceKm?.let { defaultChainStartKm + it } ?: trip?.endOdometer ?: run {
+                val dist = trip?.gpsDistance ?: trip?.distance ?: 0.0
+                if (trip != null && dist > 0 && initialStartOdoKm != null) initialStartOdoKm + dist else null
+            }
+        )
+    }
+    var odometerText by remember(trip, distanceUnit, selectedVehicle, newTripDateKey) {
+        mutableStateOf(odometerExactKm?.let { OdometerInput.format(it, distanceUnit) } ?: "")
+    }
+
 
     /** Puts [km] into the start field, remembering the exact value. */
     fun setStartOdometer(km: Double) {
@@ -1152,7 +1170,7 @@ fun EditTripDialog(
                             endLat = endLat,
                             endLon = endLon,
                             routePolyline = routePolyline,
-                            vehicleId = selectedVehicle?.id,
+                            vehicleId = selectedVehicle?.id ?: trip.vehicleId,
                             stopReason = null,
                             startOdometer = if (isOdometerModeEnabled) {
                                 effectiveStartOdoKm

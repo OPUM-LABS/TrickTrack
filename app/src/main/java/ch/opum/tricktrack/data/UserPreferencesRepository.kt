@@ -16,6 +16,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.preferencesDataStore
+import ch.opum.tricktrack.domain.SettingLimits
 import ch.opum.tricktrack.util.DecimalInput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -244,12 +245,12 @@ class UserPreferencesRepository(private val context: Context) {
 
     val smartLocationRadius: Flow<Int> = context.dataStore.data
         .map { preferences ->
-            preferences[PreferencesKeys.KEY_SMART_LOCATION_RADIUS] ?: 150
+            (preferences[PreferencesKeys.KEY_SMART_LOCATION_RADIUS] ?: 150).coerceIn(SettingLimits.SMART_LOCATION_RADIUS_M)
         }
 
     suspend fun setSmartLocationRadius(radius: Int) {
         context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.KEY_SMART_LOCATION_RADIUS] = radius
+            preferences[PreferencesKeys.KEY_SMART_LOCATION_RADIUS] = radius.coerceIn(SettingLimits.SMART_LOCATION_RADIUS_M)
         }
     }
 
@@ -367,23 +368,23 @@ class UserPreferencesRepository(private val context: Context) {
 
     val stillnessTimer: Flow<Int> = context.dataStore.data
         .map { preferences ->
-            preferences[PreferencesKeys.STILLNESS_TIMER_S] ?: 60
+            (preferences[PreferencesKeys.STILLNESS_TIMER_S] ?: 60).coerceIn(SettingLimits.STILLNESS_S)
         }
 
     suspend fun setStillnessTimer(seconds: Int) {
         context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.STILLNESS_TIMER_S] = seconds
+            preferences[PreferencesKeys.STILLNESS_TIMER_S] = seconds.coerceIn(SettingLimits.STILLNESS_S)
         }
     }
 
     val minSpeed: Flow<Int> = context.dataStore.data
         .map { preferences ->
-            preferences[PreferencesKeys.MIN_SPEED_KMH] ?: 10
+            (preferences[PreferencesKeys.MIN_SPEED_KMH] ?: 10).coerceIn(SettingLimits.MIN_SPEED_KMH)
         }
 
     suspend fun setMinSpeed(speed: Int) {
         context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.MIN_SPEED_KMH] = speed
+            preferences[PreferencesKeys.MIN_SPEED_KMH] = speed.coerceIn(SettingLimits.MIN_SPEED_KMH)
         }
     }
 
@@ -394,7 +395,7 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setMinTripDistance(distanceMeters: Int) {
         context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.MIN_TRIP_DISTANCE_M] = distanceMeters.coerceIn(10, 5000)
+            preferences[PreferencesKeys.MIN_TRIP_DISTANCE_M] = distanceMeters.coerceIn(SettingLimits.MIN_TRIP_DISTANCE_M)
         }
     }
 
@@ -411,12 +412,12 @@ class UserPreferencesRepository(private val context: Context) {
 
     val distanceMonitoringRadius: Flow<Int> = context.dataStore.data
         .map { preferences ->
-            preferences[PreferencesKeys.DISTANCE_MONITORING_RADIUS] ?: 50
+            (preferences[PreferencesKeys.DISTANCE_MONITORING_RADIUS] ?: 50).coerceIn(SettingLimits.WAKE_UP_RADIUS_M)
         }
 
     suspend fun setDistanceMonitoringRadius(radius: Int) {
         context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.DISTANCE_MONITORING_RADIUS] = radius
+            preferences[PreferencesKeys.DISTANCE_MONITORING_RADIUS] = radius.coerceIn(SettingLimits.WAKE_UP_RADIUS_M)
         }
     }
 
@@ -646,12 +647,68 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun getAllPreferences(): Map<String, String> {
-        val preferences = context.dataStore.data.first()
-        val map = mutableMapOf<String, String>()
-        preferences.asMap().forEach { (key, value) ->
-            map[key.name] = value.toString()
+    /** The settings for a backup ([BackupSetting]), without those tied to this phone ([SettingsBackup.KEPT_ON_DEVICE]). */
+    suspend fun settingsForBackup(): List<BackupSetting> =
+        SettingsBackup.toBackup(context.dataStore.data.first().asMap().mapKeys { it.key.name })
+
+    /** Restores settings from a backup. Settings tied to this phone, and unknown types, are left as they are. */
+    suspend fun restoreSettings(settings: List<BackupSetting>) {
+        context.dataStore.edit { preferences ->
+            val current = preferences.asMap().mapKeys { it.key.name }
+            for (setting in SettingsBackup.restorable(settings, current)) {
+                when (setting.type) {
+                    SettingsBackup.BOOLEAN -> setting.value?.toBooleanStrictOrNull()?.let { preferences[booleanPreferencesKey(setting.key)] = it }
+                    SettingsBackup.INT -> setting.value?.toIntOrNull()?.let { preferences[intPreferencesKey(setting.key)] = it }
+                    SettingsBackup.LONG -> setting.value?.toLongOrNull()?.let { preferences[longPreferencesKey(setting.key)] = it }
+                    SettingsBackup.FLOAT -> setting.value?.toFloatOrNull()?.let { preferences[floatPreferencesKey(setting.key)] = it }
+                    SettingsBackup.STRING -> setting.value?.let { preferences[stringPreferencesKey(setting.key)] = it }
+                    SettingsBackup.STRING_SET -> setting.values?.let { preferences[stringSetPreferencesKey(setting.key)] = it.toSet() }
+                }
+            }
         }
-        return map
+    }
+}
+
+/** Which settings go into a backup and come back from it. No Android classes, so unit tests can check it. */
+object SettingsBackup {
+    const val BOOLEAN = "boolean"
+    const val INT = "int"
+    const val LONG = "long"
+    const val FLOAT = "float"
+    const val STRING = "string"
+    const val STRING_SET = "stringSet"
+
+    /**
+     * Kept as they are on this phone: the backup folder (its access belongs to this phone) and the automatic backup
+     * itself, onboarding and internal markers. The expense rate marker stays: backed-up rates are already per km.
+     */
+    val KEPT_ON_DEVICE = setOf(
+        "auto_backup_enabled", "backup_folder_uri", "last_auto_backup_timestamp", "backup_frequency",
+        "backup_day_of_week", "backup_day_of_month", "backup_time_hour", "backup_time_minute",
+        "has_completed_onboarding", "snapshot_auto_tracking", "snapshot_bluetooth", "expense_rate_unit_migrated",
+    )
+
+    fun typeOf(value: Any?): String? = when (value) {
+        is Boolean -> BOOLEAN
+        is Int -> INT
+        is Long -> LONG
+        is Float -> FLOAT
+        is String -> STRING
+        is Set<*> -> STRING_SET
+        else -> null
+    }
+
+    fun toBackup(values: Map<String, Any?>): List<BackupSetting> = values
+        .filterKeys { it !in KEPT_ON_DEVICE }
+        .mapNotNull { (key, value) ->
+            val type = typeOf(value) ?: return@mapNotNull null
+            if (value is Set<*>) BackupSetting(key, type, values = value.map { it.toString() }.sorted())
+            else BackupSetting(key, type, value = value.toString())
+        }
+        .sortedBy { it.key }
+
+    /** The settings to write back: not tied to this phone, and of the same type as this phone's value, if any. */
+    fun restorable(settings: List<BackupSetting>, current: Map<String, Any?>): List<BackupSetting> = settings.filter {
+        it.key !in KEPT_ON_DEVICE && (it.key !in current || typeOf(current[it.key]) == it.type)
     }
 }

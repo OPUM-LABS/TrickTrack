@@ -159,8 +159,16 @@ class LocationService : Service() {
             if (_isTracking.value) {
                 // Mark the trip as ended first so onDestroy doesn't save it a second time.
                 _isTracking.value = false
-                runBlocking {
-                    saveTrip(stopReason = STOP_REASON_SHUTDOWN)
+                // No address lookup now (the network may be gone and the phone won't wait): the trip is written to
+                // the checkpoint, on disk before returning, and saved with its addresses on the next start
+                // (ActiveTripRecoveryHelper, stopReason SHUTDOWN).
+                try {
+                    val build = checkpointBuilder(System.currentTimeMillis())
+                    runBlocking(Dispatchers.IO) {
+                        ActiveTripCheckpointManager.saveCheckpoint(applicationContext, build(), commit = true)
+                    }
+                } catch (e: Exception) {
+                    AppLogger.log("LocationService", "Could not write the checkpoint at shutdown: ${e.message}")
                 }
             }
         }
@@ -622,7 +630,8 @@ class LocationService : Service() {
         tripTracker.begin(now)
         _distance.value = 0.0
         tripStartDate = Date(now)
-        ActiveTripCheckpointManager.clearCheckpoint(applicationContext)
+        // The previous trip's checkpoint stays until that trip is saved (saveTrip clears it); this trip's first
+        // checkpoint replaces it.
         AppLogger.log("LocationService", "Starting location service for trip tracking.")
 
         val notification = buildNotification(0.0)
@@ -881,15 +890,25 @@ class LocationService : Service() {
 
     /** Writes the running trip to the checkpoint file, so it can be recovered after a crash. */
     private fun saveCheckpoint(now: Long) {
+        val build = checkpointBuilder(now)
+        applicationScope.launch(Dispatchers.IO) {
+            try {
+                ActiveTripCheckpointManager.saveCheckpoint(applicationContext, build())
+            } catch (e: Exception) {
+                AppLogger.log("LocationService", "Failed to save active trip checkpoint: ${e.message}")
+            }
+        }
+    }
+
+    /** Takes the trip's state now; the returned function reads the settings and builds the checkpoint. */
+    private fun checkpointBuilder(now: Long): suspend () -> ActiveTripCheckpointData {
         val snapshot = tripTracker.snapshot()
         val polyline = encodeRoute(snapshot.route)
         val startTime = tripStartDate?.time ?: now
         val triggerName = _currentTripTrigger.value.name
-
-        applicationScope.launch(Dispatchers.IO) {
-            try {
+        return {
                 val defaultVehicleId = userPreferencesRepository.defaultVehicleId.first().takeIf { it != -1 }
-                val checkpoint = ActiveTripCheckpointData(
+                ActiveTripCheckpointData(
                     startTime = startTime,
                     startLat = snapshot.start?.lat,
                     startLon = snapshot.start?.lon,
@@ -904,10 +923,6 @@ class LocationService : Service() {
                     type = tripTypeAt(Date(startTime)),
                     lastUpdated = now
                 )
-                ActiveTripCheckpointManager.saveCheckpoint(applicationContext, checkpoint)
-            } catch (e: Exception) {
-                AppLogger.log("LocationService", "Failed to save active trip checkpoint: ${e.message}")
-            }
         }
     }
 
@@ -1131,7 +1146,7 @@ class LocationService : Service() {
                 "Trip too short, not saving. Distance: $finalDistance meters (Threshold: $minTripDistance meters)"
             )
         }
-        ActiveTripCheckpointManager.clearCheckpoint(applicationContext)
+        ActiveTripCheckpointManager.clearCheckpointOf(applicationContext, recordedStartDate.time)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -1166,9 +1181,9 @@ class LocationService : Service() {
                     AppLogger.log("LocationService", "Failed to save trip after service stop: ${e.message}")
                 }
             }
-        } else {
-            ActiveTripCheckpointManager.clearCheckpoint(applicationContext)
         }
+        // Without a running trip, a checkpoint belongs to a trip still being saved (saveTrip clears it) or to the
+        // shutdown (saved on the next start): it stays.
         AppLogger.log("LocationService", "Service destroyed.")
     }
 

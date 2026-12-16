@@ -93,7 +93,7 @@ class PendingAddressResolver(
             val newStart = resolve(trip.startLoc, trip.startLat, trip.startLon)
             val newEnd = resolve(trip.endLoc, trip.endLat, trip.endLon)
             if (newStart != trip.startLoc || newEnd != trip.endLoc) {
-                repository.updateTrip(trip.copy(startLoc = newStart, endLoc = newEnd))
+                repository.replaceAddresses(trip.id, trip.startLoc, newStart, trip.endLoc, newEnd)
                 anyUpdated = true
             }
         }

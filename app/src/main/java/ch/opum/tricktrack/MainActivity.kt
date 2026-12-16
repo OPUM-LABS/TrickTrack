@@ -284,7 +284,7 @@ fun MainScreen(
             trip = trip,
             onDismiss = { selectedTripToEdit = null },
             onSave = { updatedTrip ->
-                editViewModel.updateTrip(updatedTrip)
+                editViewModel.updateTrip(updatedTrip, shown = trip)
                 selectedTripToEdit = null
             },
             onDelete = {
@@ -303,7 +303,7 @@ fun MainScreen(
             onSave = { name, address, latitude, longitude ->
                 val placeToUpdate = selectedPlaceToEdit
                 if (placeToUpdate == null) {
-                    favouritesViewModel.addPlace(name, latitude, longitude)
+                    favouritesViewModel.addPlace(name, latitude, longitude, address)
                 } else {
                     favouritesViewModel.updatePlace(
                         placeToUpdate,
@@ -478,8 +478,7 @@ fun MainScreen(
                                         },
                                         onExportPdfClicked = { exportAll ->
                                             exportViewModel.exportPdf(
-                                                if (exportAll) listViewModel.allConfirmedTrips.value else listViewModel.confirmedTrips.value,
-                                                listViewModel.filterState.value
+                                                if (exportAll) listViewModel.allConfirmedTrips.value else listViewModel.confirmedTrips.value
                                             )
                                             showExportDialog = false
                                         },

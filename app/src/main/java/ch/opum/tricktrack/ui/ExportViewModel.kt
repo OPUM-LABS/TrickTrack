@@ -90,13 +90,14 @@ class ExportViewModel(
     }
 
     /**
-     * Creates the PDF and sends its link to [pdfFileCreated]. Without a chosen vehicle, a filter on exactly one
-     * vehicle names that vehicle in the report.
+     * Creates the PDF and sends its link to [pdfFileCreated]. Without a chosen vehicle, the report names a vehicle
+     * only when all exported trips belong to it (not the filter's vehicle when all trips are exported).
      */
-    fun exportPdf(trips: List<TripWithVehicle>, filter: FilterState) {
+    fun exportPdf(trips: List<TripWithVehicle>) {
         viewModelScope.launch {
             val vehicle = if (prefs.exportIncludeVehicle.first()) {
-                selectedVehicle ?: filter.vehicleIds.singleOrNull()?.let { id -> favouritesRepository.getVehicleById(id) }
+                selectedVehicle ?: trips.map { it.trip.vehicleId }.distinct().singleOrNull()
+                    ?.let { id -> favouritesRepository.getVehicleById(id) }
             } else null
             exporter.pdf(trips, options(vehicle))?.let { _pdfFileCreated.emit(it) }
         }

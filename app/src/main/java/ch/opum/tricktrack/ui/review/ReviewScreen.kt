@@ -366,10 +366,9 @@ fun ReviewTripCard(
     var note by rememberSaveable { mutableStateOf("") }
 
     val context = LocalContext.current
+    // "Clear" means no vehicle: the trip's own vehicle is not filled in again.
     val activeVehicle = selectedVehicle?.let { sel ->
         allVehicles.find { it.id == sel.id } ?: sel
-    } ?: tripWithVehicle.vehicle?.let { v ->
-        allVehicles.find { it.id == v.id } ?: v
     }
     // In odometer mode the trip starts where its vehicle's chain puts it (the previous trip's end, or the vehicle's
     // reading). An older review trip of the same vehicle must be approved first: until then that start isn't known.

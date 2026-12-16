@@ -36,8 +36,20 @@ class TripRepository(
         return tripDao.getTripById(id)
     }
 
+    /** Whether a trip that started at exactly [startMs] is saved (a recovered checkpoint may already be). */
+    suspend fun existsTripStartingAt(startMs: Long): Boolean = tripDao.existsStartingAt(startMs)
+
     suspend fun updateTrip(trip: Trip) {
         tripDao.update(trip)
+    }
+
+    /**
+     * Fills in addresses found later, changing nothing else: an approval or edit made meanwhile stays. An address the
+     * user changed meanwhile (no longer [oldStart] / [oldEnd]) stays too.
+     */
+    suspend fun replaceAddresses(id: Long, oldStart: String, newStart: String, oldEnd: String, newEnd: String) {
+        if (newStart != oldStart) tripDao.replaceStartLoc(id, oldStart, newStart)
+        if (newEnd != oldEnd) tripDao.replaceEndLoc(id, oldEnd, newEnd)
     }
 
     suspend fun updateTrips(trips: List<Trip>) {

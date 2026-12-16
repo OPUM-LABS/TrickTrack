@@ -880,6 +880,13 @@ fun TrackingPreferenceStep(
         context, Manifest.permission.ACCESS_COARSE_LOCATION
     ) == PackageManager.PERMISSION_GRANTED
 
+    // Automatic tracking records nothing without "Allow all the time".
+    val isBackgroundLocationGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+        ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_BACKGROUND_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+    val canAutoTrack = isLocationGranted && isBackgroundLocationGranted
+
     val isBluetoothGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
         ContextCompat.checkSelfPermission(
             context, Manifest.permission.BLUETOOTH_CONNECT
@@ -1030,20 +1037,23 @@ fun TrackingPreferenceStep(
                             Text(
                                 text = stringResource(R.string.settings_automatic_tracking_description),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (isLocationGranted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                                color = if (canAutoTrack) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
                             )
-                            if (!isLocationGranted) {
+                            if (!canAutoTrack) {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = stringResource(R.string.onboarding_tracking_requires_location),
+                                    text = stringResource(
+                                        if (isLocationGranted) R.string.onboarding_tracking_requires_background_location
+                                        else R.string.onboarding_tracking_requires_location
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
                             }
                         }
                         Switch(
-                            checked = isAutoTrackingEnabled && isLocationGranted,
-                            enabled = isLocationGranted,
+                            checked = isAutoTrackingEnabled && canAutoTrack,
+                            enabled = canAutoTrack,
                             onCheckedChange = { settingsViewModel.onToggleAutoTracking(it) }
                         )
                     }

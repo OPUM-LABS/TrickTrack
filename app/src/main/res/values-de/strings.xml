@@ -134,6 +134,7 @@
     <string name="button_accept">Akzeptieren</string>
     <string name="button_decline">Ablehnen</string>
     <string name="onboarding_tracking_requires_location">Deaktiviert: Erfordert Standort-Berechtigung (in Schritt 1 erteilen).</string>
+    <string name="onboarding_tracking_requires_background_location">Deaktiviert: Erfordert Standortzugriff \'Immer zulassen\' (in Schritt 1 erteilen).</string>
     <string name="onboarding_tracking_requires_bluetooth">Deaktiviert: Erfordert Bluetooth-Berechtigung (in Schritt 1 erteilen).</string>
     <string name="settings_export_debug">Diagnosepaket exportieren (.zip)</string>
     <string name="settings_export_debug_desc">Erstellt eine ZIP-Datei mit System-Info, Berechtigungsstatus, Einstellungen und Protokollen. Beim E-Mail-Versand wird app@opum.ch vorausgefüllt.</string>
@@ -449,7 +450,7 @@
     <string name="settings_help_smart_location">Ersetzt Adressen automatisch durch Namen aus Ihren Favoriten im Umkreis.</string>
     <string name="settings_help_smart_location_radius">Suchradius für das automatische Zuordnen von Favoritenorten.</string>
     <string name="settings_help_calculate_expenses">Berechnet Fahrtkosten automatisch anhand des festgelegten Kilometersatzes.</string>
-    <string name="settings_help_expense_rate_currency">Legen Sie den Erstattungssatz pro Kilometer und die Währung fest.</string>
+    <string name="settings_help_expense_rate_currency">Legen Sie den Erstattungssatz pro Distanzeinheit (km oder Meile) und die Währung fest.</string>
     <string name="settings_help_schedule">Legen Sie Betriebszeiten fest, in denen Fahrten aufgezeichnet oder klassifiziert werden.</string>
     <string name="settings_help_manual_backup_restore">Erstellt eine manuelle JSON-Sicherung aller Fahrten und Einstellungen oder stellt eine bestehende Datei wieder her.</string>
     <string name="settings_help_auto_backup_toggle">Aktiviert automatische Hintergrund-Sicherungen nach einem festen Zeitplan.</string>

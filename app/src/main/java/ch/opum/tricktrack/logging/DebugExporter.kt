@@ -22,6 +22,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object DebugExporter {
 
@@ -116,8 +117,9 @@ object DebugExporter {
                 appendLine("Expense Tracking Enabled: ${prefsRepo.expenseTrackingEnabled.first()}")
                 appendLine("Expense Rate: ${prefsRepo.expenseRatePerKm.first()} / ${prefsRepo.expenseCurrency.first()}")
                 appendLine("Schedule Enabled: ${prefsRepo.isScheduleEnabled.first()}")
-                appendLine("OSRM Server URL: ${appPrefs.getOsrmUrl()}")
-                appendLine("Photon Server URL: ${appPrefs.getPhotonUrl()}")
+                // Only whether a custom server is set, with its host: a custom URL may hold a user name, password or key.
+                appendLine("OSRM Server: ${describeServer(appPrefs.getOsrmUrl(), AppPreferences.DEFAULT_OSRM_URL)}")
+                appendLine("Photon Server: ${describeServer(appPrefs.getPhotonUrl(), AppPreferences.DEFAULT_PHOTON_URL)}")
             }
 
             // 4. Database Stats
@@ -159,5 +161,12 @@ object DebugExporter {
         zos.putNextEntry(entry)
         zos.write(text.toByteArray(Charsets.UTF_8))
         zos.closeEntry()
+    }
+
+    /** "default", or "custom (host)" without user info, path or query. */
+    private fun describeServer(url: String, default: String): String {
+        if (url.trim().removeSuffix("/") == default) return "default"
+        val host = url.trim().toHttpUrlOrNull()?.host ?: "unreadable URL"
+        return "custom ($host)"
     }
 }

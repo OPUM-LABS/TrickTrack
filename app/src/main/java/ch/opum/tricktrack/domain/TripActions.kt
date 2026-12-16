@@ -28,12 +28,28 @@ class TripActions(
         if (trip.isConfirmed) TripNotificationManager.cancelTripNotification(context, trip.id)
     }
 
-    suspend fun update(trip: Trip) {
-        cascadeAndSync(trip.vehicleId) { repository.updateTripAndCascade(trip) }
-        if (trip.isConfirmed) TripNotificationManager.cancelTripNotification(context, trip.id)
+    /**
+     * Saves a trip edited in the sheet. [shown] is the trip the sheet was opened with, as the list showed it: an
+     * address left unchanged keeps the stored one, so a favourite's display name isn't written into the trip.
+     */
+    suspend fun update(trip: Trip, shown: Trip? = null) {
+        val stored = repository.getTripById(trip.id)
+        val toSave = if (shown != null && stored != null) TripRules.keepStoredAddresses(trip, shown, stored) else trip
+        cascadeAndSync(toSave.vehicleId) { repository.updateTripAndCascade(toSave) }
+        // Moved to another vehicle (the sheet already put it into the new vehicle's chain): the old vehicle's
+        // reading goes back if this was its newest trip.
+        if (stored != null && stored.vehicleId != toSave.vehicleId && stored.startOdometer != null && stored.endOdometer != null) {
+            resetVehiclesLeftBehind(listOf(stored))
+        }
+        if (toSave.isConfirmed) TripNotificationManager.cancelTripNotification(context, toSave.id)
     }
 
-    suspend fun approve(trip: Trip, finalType: TripType, endOdometer: Double?, description: String?) {
+    /** The trips as stored: screens pass copies with favourite names and maybe older addresses. */
+    private suspend fun stored(trips: List<Trip>): List<Trip> = trips.map { repository.getTripById(it.id) ?: it }
+
+    suspend fun approve(shownTrip: Trip, finalType: TripType, endOdometer: Double?, description: String?) {
+        // The stored trip (real addresses, current state), with the vehicle chosen on the Review card.
+        val trip = repository.getTripById(shownTrip.id)?.copy(vehicleId = shownTrip.vehicleId) ?: shownTrip
         val startOdometer = if (endOdometer != null) chainStart(trip) else null
         val approved = TripRules.approve(trip, finalType, description, endOdometer, startOdometer)
         cascadeAndSync(trip.vehicleId) { repository.updateTripAndCascade(approved) }
@@ -51,6 +67,22 @@ class TripActions(
             cascadeAndSync(trip.vehicleId) { repository.updateTripAndCascade(approved) }
             TripNotificationManager.cancelTripNotification(context, trip.id)
         }
+    }
+
+    /**
+     * "Accept" in a trip's notification: approves it like "Accept all" does (default type, odometer chain). Returns
+     * false, and changes nothing, when an older trip of the same vehicle still waits in Review (odometer mode).
+     */
+    suspend fun approveFromNotification(tripId: Long, defaultIsBusiness: Boolean, isOdometerMode: Boolean): Boolean {
+        val trip = repository.getTripById(tripId) ?: return true
+        if (trip.isConfirmed) return true
+        val waiting = repository.unconfirmedTrips.first().map { it.trip }
+        if (isOdometerMode && TripRules.hasOlderPendingTrip(waiting, trip, trip.vehicleId)) return false
+        val startOdometer = if (isOdometerMode) chainStart(trip) else null
+        val approved = TripRules.approveWithDefaults(trip, defaultIsBusiness, isOdometerMode, startOdometer)
+        cascadeAndSync(trip.vehicleId) { repository.updateTripAndCascade(approved) }
+        TripNotificationManager.cancelTripNotification(context, trip.id)
+        return true
     }
 
     suspend fun delete(trip: Trip) {
@@ -71,12 +103,13 @@ class TripActions(
     }
 
     suspend fun bulkEdit(
-        trips: List<Trip>,
+        shownTrips: List<Trip>,
         targetType: String?, updateType: Boolean,
         targetVehicleId: Int?, updateVehicle: Boolean,
         targetDescription: String?, updateDescription: Boolean
     ) {
-        if (trips.isEmpty()) return
+        if (shownTrips.isEmpty()) return
+        val trips = stored(shownTrips)
         repository.updateTrips(
             TripRules.bulkEdit(trips, targetType, updateType, targetVehicleId, updateVehicle, targetDescription, updateDescription)
         )
@@ -105,6 +138,11 @@ class TripActions(
             )
             cascadeAndSync(newVehicleId) { repository.updateTripAndCascade(updated) }
         }
+        resetVehiclesLeftBehind(moved)
+    }
+
+    /** [moved]: trips with readings, as they were before they moved to another vehicle. */
+    private suspend fun resetVehiclesLeftBehind(moved: List<Trip>) {
         // An old vehicle whose newest trip moved away now reads at its own newest trip's end, or, with no trips
         // left, where the oldest moved trip started.
         for (oldVehicleId in moved.mapNotNull { it.vehicleId }.toSet()) {
@@ -123,8 +161,9 @@ class TripActions(
         return TripRules.chainStartOdometer(allConfirmed, vehicles, trip, trip.vehicleId, trip.date)
     }
 
-    suspend fun merge(selected: List<Trip>, finalType: String, finalDescription: String?, isOdometerMode: Boolean) {
-        if (selected.size < 2) return
+    suspend fun merge(shownTrips: List<Trip>, finalType: String, finalDescription: String?, isOdometerMode: Boolean) {
+        if (shownTrips.size < 2) return
+        val selected = stored(shownTrips)
         val merged = TripRules.buildMergedTrip(selected, finalType, finalDescription, isOdometerMode)
         val oldIds = selected.map { it.id }
         cascadeAndSync(merged.vehicleId) { repository.mergeTripsAndCascade(merged, oldIds).second }

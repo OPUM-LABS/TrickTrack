@@ -42,14 +42,19 @@ class PhotonGeocoder(context: Context) {
         .build()
 
     /** Places near the coordinates, nearest first. */
+    /** Places near a point: within 100 m, or within 1 km when nothing is that close (in the countryside). */
     suspend fun reverse(lat: Double, lon: Double): List<PhotonPlace> {
-        val url = reverseBaseUrl().newBuilder()
-            .addQueryParameter("lat", lat.toString())
-            .addQueryParameter("lon", lon.toString())
-            .addQueryParameter("limit", "10")
-            .addQueryParameter("radius", "0.1") // km
-            .build()
-        return fetch(url)
+        for (radiusKm in listOf("0.1", "1")) {
+            val url = reverseBaseUrl().newBuilder()
+                .addQueryParameter("lat", lat.toString())
+                .addQueryParameter("lon", lon.toString())
+                .addQueryParameter("limit", "10")
+                .addQueryParameter("radius", radiusKm)
+                .build()
+            val places = fetch(url)
+            if (places.isNotEmpty()) return places
+        }
+        return emptyList()
     }
 
     /**
@@ -78,7 +83,12 @@ class PhotonGeocoder(context: Context) {
             if (!response.isSuccessful) {
                 throw java.io.IOException("Photon request failed with code ${response.code}")
             }
-            return parse(response.body.string())
+            val body = response.body.string()
+            // Anything but GeoJSON (an error page, a wrong server URL) is a failure, not "no places found".
+            if (JSONObject(body).optString("type") != "FeatureCollection") {
+                throw java.io.IOException("Photon answer is not a FeatureCollection")
+            }
+            return parse(body)
         }
     }
 

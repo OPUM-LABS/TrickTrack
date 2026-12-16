@@ -111,7 +111,8 @@ object TripCsv {
                 if (includeExpenses) add("%.2f".format(Locale.ROOT, distance * options.expenseRate))
                 if (options.includeDriver) add(escape(options.driverName))
                 if (options.includeCompany) add(escape(options.companyName))
-                if ("VEHICLE" in columns) add(escape(item.vehicle?.licensePlate ?: options.vehicleName))
+                // A trip without a vehicle stays empty; the chosen vehicle is not filled in for it.
+                if ("VEHICLE" in columns) add(escape(item.vehicle?.licensePlate))
             }.joinToString(",")
         }
         return headers.joinToString(",") + "\n" + rows.joinToString("\n")

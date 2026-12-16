@@ -3,9 +3,12 @@ package ch.opum.tricktrack.backup
 import ch.opum.tricktrack.data.BackupContainer
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Calendar
 
 class BackupFilesTest {
 
@@ -35,5 +38,32 @@ class BackupFilesTest {
         assertNull(container.vehicles)
         assertNull(container.drivers)
         assertNull(container.companies)
+    }
+
+    // 2026-12-16 is a Wednesday.
+    private fun day(d: Int, h: Int = 10): Calendar = Calendar.getInstance().apply {
+        clear()
+        set(2026, Calendar.DECEMBER, d, h, 0)
+    }
+
+    @Test
+    fun dailyIsDueOncePerDay() {
+        assertTrue(BackupFiles.isDue("DAILY", 2, 1, day(15).timeInMillis, day(16)))
+        assertFalse(BackupFiles.isDue("DAILY", 2, 1, day(16, 1).timeInMillis, day(16)))
+    }
+
+    @Test
+    fun weeklyMissedOnItsDayRunsLater() {
+        // Monday backup day; the phone was off on Monday 14th: Wednesday still makes it.
+        assertTrue(BackupFiles.isDue("WEEKLY", Calendar.MONDAY, 1, day(7).timeInMillis, day(16)))
+        assertFalse(BackupFiles.isDue("WEEKLY", Calendar.MONDAY, 1, day(14).timeInMillis, day(16)))
+    }
+
+    @Test
+    fun monthlyUsesTheLastDueDay() {
+        // Day 20: on 16 December the last due day was 20 November.
+        val nov25 = Calendar.getInstance().apply { clear(); set(2026, Calendar.NOVEMBER, 25) }
+        assertFalse(BackupFiles.isDue("MONTHLY", 2, 20, nov25.timeInMillis, day(16)))
+        assertTrue(BackupFiles.isDue("MONTHLY", 2, 10, nov25.timeInMillis, day(16)))
     }
 }
