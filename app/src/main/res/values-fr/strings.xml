@@ -452,7 +452,7 @@
     <string name="settings_help_calculate_expenses">Calcule automatiquement les frais de trajet selon votre tarif.</string>
     <string name="settings_help_expense_rate_currency">Définissez le taux de remboursement par unité de distance et devise.</string>
     <string name="settings_help_schedule">Définissez les heures planifiées de suivi et classification.</string>
-    <string name="settings_help_manual_backup_restore">Crée une sauvegarde JSON manuelle de vos données ou restaure un fichier existant.</string>
+    <string name="settings_help_manual_backup_restore">Crée une sauvegarde manuelle de vos données ou restaure un fichier existant.</string>
     <string name="settings_help_auto_backup_toggle">Active les sauvegardes automatiques en arrière-plan selon un calendrier.</string>
     <string name="settings_help_auto_backup_folder_select">Sélectionnez le dossier cible où les sauvegardes automatiques seront enregistrées.</string>
     <string name="settings_help_auto_backup_frequency">Définissez la fréquence des sauvegardes automatiques (Quotidienne, Hebdomadaire ou Mensuelle).</string>
@@ -556,4 +556,23 @@
     <string name="place_trip_type_label">Les trajets ici sont</string>
     <string name="place_trip_type_none">Aucune règle</string>
     <string name="place_trip_type_hint">Les trajets qui commencent ou se terminent ici reçoivent ce type. Si l\'autre extrémité a un type différent, votre planning ou le type par défaut décide.</string>
+    <string name="backup_password_switch">Protéger les sauvegardes par mot de passe</string>
+    <string name="backup_password_switch_on">Les sauvegardes sont chiffrées</string>
+    <string name="backup_password_switch_off">Les sauvegardes ne sont pas chiffrées</string>
+    <string name="backup_password_change">Changer le mot de passe</string>
+    <string name="backup_password_set_title">Mot de passe des sauvegardes</string>
+    <string name="backup_password_set_message">Les sauvegardes manuelles et automatiques seront chiffrées avec ce mot de passe. Notez-le en lieu sûr : si vous l\'oubliez, personne ne pourra ouvrir ces sauvegardes, pas même TrickTrack.</string>
+    <string name="backup_password_label">Mot de passe</string>
+    <string name="backup_password_repeat_label">Répéter le mot de passe</string>
+    <string name="backup_password_too_short">Au moins %1$d caractères</string>
+    <string name="backup_password_mismatch">Les mots de passe ne correspondent pas</string>
+    <string name="backup_password_show">Afficher le mot de passe</string>
+    <string name="backup_password_hide">Masquer le mot de passe</string>
+    <string name="backup_password_enter_title">Sauvegarde protégée</string>
+    <string name="backup_password_enter_message">Cette sauvegarde est protégée par un mot de passe. Saisissez-le pour la restaurer.</string>
+    <string name="backup_password_wrong">Mot de passe incorrect, ou le fichier est endommagé.</string>
+    <string name="backup_password_off_title">Désactiver le mot de passe ?</string>
+    <string name="backup_password_off_message">Les nouvelles sauvegardes ne seront pas chiffrées. Les sauvegardes existantes restent protégées par leur mot de passe.</string>
+    <string name="backup_password_off_confirm">Désactiver</string>
+    <string name="settings_help_backup_password">Chiffre les fichiers de sauvegarde en AES-256. Le mot de passe est conservé chiffré sur ce téléphone pour que les sauvegardes automatiques fonctionnent sans vous. Chaque sauvegarde garde le mot de passe avec lequel elle a été créée.</string>
 </resources>

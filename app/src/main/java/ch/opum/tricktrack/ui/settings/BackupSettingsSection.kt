@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import ch.opum.tricktrack.ui.ConfirmationBottomSheet
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.Button
@@ -71,6 +74,34 @@ fun BackupSettingsSection(
     val backupTimeHour by viewModel.backupTimeHour.collectAsStateWithLifecycle(initialValue = 2)
     val backupTimeMinute by viewModel.backupTimeMinute.collectAsStateWithLifecycle(initialValue = 0)
 
+    val backupPasswordSet by viewModel.backupPasswordSet.collectAsStateWithLifecycle()
+    var showSetPassword by rememberSaveable { mutableStateOf(false) }
+    var showTurnOffPassword by rememberSaveable { mutableStateOf(false) }
+
+    if (showSetPassword) {
+        BackupPasswordSheet(
+            confirm = true,
+            onDone = {
+                viewModel.setBackupPassword(it)
+                showSetPassword = false
+            },
+            onDismiss = { showSetPassword = false }
+        )
+    }
+    if (showTurnOffPassword) {
+        ConfirmationBottomSheet(
+            title = stringResource(R.string.backup_password_off_title),
+            message = stringResource(R.string.backup_password_off_message),
+            confirmLabel = stringResource(R.string.backup_password_off_confirm),
+            icon = Icons.Default.LockOpen,
+            onConfirm = {
+                viewModel.clearBackupPassword()
+                showTurnOffPassword = false
+            },
+            onDismiss = { showTurnOffPassword = false }
+        )
+    }
+
     var dayOfWeekExpanded by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
 
@@ -111,6 +142,42 @@ fun BackupSettingsSection(
     }
 
     Column {
+        // Password protection: applies to manual and automatic backups.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.backup_password_switch),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = stringResource(
+                        if (backupPasswordSet) R.string.backup_password_switch_on else R.string.backup_password_switch_off
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = backupPasswordSet,
+                onCheckedChange = { on -> if (on) showSetPassword = true else showTurnOffPassword = true }
+            )
+        }
+        if (backupPasswordSet) {
+            TextButton(onClick = { showSetPassword = true }) {
+                Icon(Icons.Default.Key, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.backup_password_change))
+            }
+        }
+        if (showSettingsHelp) {
+            SettingHelpBox(helpText = stringResource(R.string.settings_help_backup_password))
+        }
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically

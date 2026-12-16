@@ -6,10 +6,15 @@ import java.util.Calendar
 object BackupFiles {
     const val PREFIX = "tricktrack-backup_"
     const val KEEP = 5
+    /** A plain backup (JSON) and a password-protected one (BackupCrypto). */
+    const val EXT_PLAIN = ".json"
+    const val EXT_ENCRYPTED = ".ttbackup"
+    const val MIME_PLAIN = "application/json"
+    const val MIME_ENCRYPTED = "application/octet-stream"
 
-    /** A file the automatic backup wrote (the folder may hold the user's other files). */
+    /** A file the automatic backup wrote (the folder may hold the user's other files), protected or not. */
     fun isAutoBackup(name: String?): Boolean =
-        name != null && name.startsWith(PREFIX) && name.endsWith(".json")
+        name != null && name.startsWith(PREFIX) && (name.endsWith(EXT_PLAIN) || name.endsWith(EXT_ENCRYPTED))
 
     /**
      * The automatic backups to delete so that the newest [KEEP] stay. [files]: name and last-modified time of every

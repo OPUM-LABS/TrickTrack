@@ -452,7 +452,7 @@
     <string name="settings_help_calculate_expenses">Calcola automaticamente le spese di viaggio in base alla tariffa.</string>
     <string name="settings_help_expense_rate_currency">Imposta la tariffa di rimborso per unità di distanza e valuta.</string>
     <string name="settings_help_schedule">Imposta gli orari pianificati per il tracciamento.</string>
-    <string name="settings_help_manual_backup_restore">Crea un backup JSON manuale di tutti i dati o ripristina un file esistente.</string>
+    <string name="settings_help_manual_backup_restore">Crea un backup manuale di tutti i dati o ripristina un file esistente.</string>
     <string name="settings_help_auto_backup_toggle">Attiva i backup automatici in background secondo una pianificazione.</string>
     <string name="settings_help_auto_backup_folder_select">Seleziona la cartella di destinazione per i backup automatici.</string>
     <string name="settings_help_auto_backup_frequency">Imposta la frequenza con cui vengono generati i backup (Giornaliera, Settimanale o Mensile).</string>
@@ -556,4 +556,23 @@
     <string name="place_trip_type_label">I viaggi qui sono</string>
     <string name="place_trip_type_none">Nessuna regola</string>
     <string name="place_trip_type_hint">I viaggi che iniziano o finiscono qui ricevono questo tipo. Se l\'altra estremità ha un tipo diverso, decide la pianificazione o il tipo predefinito.</string>
+    <string name="backup_password_switch">Proteggi i backup con una password</string>
+    <string name="backup_password_switch_on">I backup sono crittografati</string>
+    <string name="backup_password_switch_off">I backup sono salvati senza crittografia</string>
+    <string name="backup_password_change">Cambia password</string>
+    <string name="backup_password_set_title">Password dei backup</string>
+    <string name="backup_password_set_message">I backup manuali e automatici saranno crittografati con questa password. Annotala in un luogo sicuro: se la dimentichi, nessuno potrà aprire questi backup, nemmeno TrickTrack.</string>
+    <string name="backup_password_label">Password</string>
+    <string name="backup_password_repeat_label">Ripeti la password</string>
+    <string name="backup_password_too_short">Almeno %1$d caratteri</string>
+    <string name="backup_password_mismatch">Le password non coincidono</string>
+    <string name="backup_password_show">Mostra password</string>
+    <string name="backup_password_hide">Nascondi password</string>
+    <string name="backup_password_enter_title">Backup protetto</string>
+    <string name="backup_password_enter_message">Questo backup è protetto da una password. Inseriscila per ripristinarlo.</string>
+    <string name="backup_password_wrong">Password errata, oppure il file è danneggiato.</string>
+    <string name="backup_password_off_title">Disattivare la password dei backup?</string>
+    <string name="backup_password_off_message">I nuovi backup saranno salvati senza crittografia. I backup già creati restano protetti dalla loro password.</string>
+    <string name="backup_password_off_confirm">Disattiva</string>
+    <string name="settings_help_backup_password">Crittografa i file di backup con AES-256. La password è conservata crittografata su questo telefono, così i backup automatici funzionano senza di te. Ogni backup mantiene la password con cui è stato creato.</string>
 </resources>

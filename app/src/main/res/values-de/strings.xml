@@ -451,7 +451,7 @@
     <string name="settings_help_calculate_expenses">Berechnet Fahrtkosten automatisch anhand des festgelegten Kilometersatzes.</string>
     <string name="settings_help_expense_rate_currency">Legen Sie den Erstattungssatz pro Distanzeinheit (km oder Meile) und die Währung fest.</string>
     <string name="settings_help_schedule">Legen Sie Betriebszeiten fest, in denen Fahrten aufgezeichnet oder klassifiziert werden.</string>
-    <string name="settings_help_manual_backup_restore">Erstellt eine manuelle JSON-Sicherung aller Fahrten und Einstellungen oder stellt eine bestehende Datei wieder her.</string>
+    <string name="settings_help_manual_backup_restore">Erstellt eine manuelle Sicherung aller Fahrten und Einstellungen oder stellt eine bestehende Datei wieder her.</string>
     <string name="settings_help_auto_backup_toggle">Aktiviert automatische Hintergrund-Sicherungen nach einem festen Zeitplan.</string>
     <string name="settings_help_auto_backup_folder_select">Wählen Sie den Zielordner, in dem automatische Sicherungen gespeichert werden.</string>
     <string name="settings_help_auto_backup_frequency">Legen Sie fest, wie oft eine Sicherung erstellt werden soll (Täglich, Wöchentlich oder Monatlich).</string>
@@ -542,4 +542,23 @@
     <string name="place_trip_type_label">Fahrten hier sind</string>
     <string name="place_trip_type_none">Keine Regel</string>
     <string name="place_trip_type_hint">Fahrten, die hier beginnen oder enden, erhalten diesen Typ. Hat das andere Ende einen anderen Typ, entscheidet Ihr Zeitplan oder der Standardtyp.</string>
+    <string name="backup_password_switch">Backups mit Passwort schützen</string>
+    <string name="backup_password_switch_on">Backups werden verschlüsselt</string>
+    <string name="backup_password_switch_off">Backups werden unverschlüsselt gespeichert</string>
+    <string name="backup_password_change">Passwort ändern</string>
+    <string name="backup_password_set_title">Backup-Passwort</string>
+    <string name="backup_password_set_message">Manuelle und automatische Backups werden mit diesem Passwort verschlüsselt. Notieren Sie es an einem sicheren Ort: Wenn Sie es vergessen, kann niemand diese Backups öffnen, auch TrickTrack nicht.</string>
+    <string name="backup_password_label">Passwort</string>
+    <string name="backup_password_repeat_label">Passwort wiederholen</string>
+    <string name="backup_password_too_short">Mindestens %1$d Zeichen</string>
+    <string name="backup_password_mismatch">Die Passwörter stimmen nicht überein</string>
+    <string name="backup_password_show">Passwort anzeigen</string>
+    <string name="backup_password_hide">Passwort verbergen</string>
+    <string name="backup_password_enter_title">Geschütztes Backup</string>
+    <string name="backup_password_enter_message">Dieses Backup ist mit einem Passwort geschützt. Geben Sie es ein, um das Backup wiederherzustellen.</string>
+    <string name="backup_password_wrong">Falsches Passwort, oder die Datei ist beschädigt.</string>
+    <string name="backup_password_off_title">Backup-Passwort ausschalten?</string>
+    <string name="backup_password_off_message">Neue Backups werden unverschlüsselt gespeichert. Bisherige Backups bleiben mit ihrem Passwort geschützt.</string>
+    <string name="backup_password_off_confirm">Ausschalten</string>
+    <string name="settings_help_backup_password">Verschlüsselt Backup-Dateien mit AES-256. Das Passwort wird verschlüsselt auf diesem Telefon gespeichert, damit automatische Backups ohne Sie funktionieren. Jedes Backup behält das Passwort, mit dem es erstellt wurde.</string>
 </resources>

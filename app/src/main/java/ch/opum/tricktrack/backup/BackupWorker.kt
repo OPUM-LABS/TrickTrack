@@ -91,15 +91,29 @@ class BackupWorker(
                 tripRepository.getAllDataForBackup().copy(settings = userPreferencesRepository.settingsForBackup())
             )
 
+            // With a backup password the file is encrypted. If the password is set but can't be read (data moved
+            // from another phone), no plain backup is written in its place: the user asked for protected files.
+            val protect = BackupPasswordStore.isSet(application)
+            val password = if (protect) BackupPasswordStore.load(application) else null
+            if (protect && password == null) {
+                AppLogger.log("BackupWorker", "Backup password is set but can't be read. No backup written.")
+                showBackupNotification(false)
+                return Result.failure()
+            }
+            val content = password?.let { BackupCrypto.encrypt(backupJson.toByteArray(), it) } ?: backupJson.toByteArray()
+            password?.fill(' ')
+
             val backupDir = DocumentFile.fromTreeUri(application, backupFolderUriString.toUri())
             if (backupDir != null && backupDir.canWrite()) {
                 val timeStamp = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.getDefault()).format(Date())
-                val fileName = "${BackupFiles.PREFIX}$timeStamp.json"
-                val backupFile = backupDir.createFile("application/json", fileName)
+                val ext = if (protect) BackupFiles.EXT_ENCRYPTED else BackupFiles.EXT_PLAIN
+                val mime = if (protect) BackupFiles.MIME_ENCRYPTED else BackupFiles.MIME_PLAIN
+                val fileName = "${BackupFiles.PREFIX}$timeStamp$ext"
+                val backupFile = backupDir.createFile(mime, fileName)
 
                 if (backupFile != null) {
                     val written = application.contentResolver.openOutputStream(backupFile.uri)?.use {
-                        it.write(backupJson.toByteArray())
+                        it.write(content)
                         true
                     } ?: false
                     if (!written) {

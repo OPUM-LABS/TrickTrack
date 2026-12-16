@@ -9,6 +9,8 @@
 <full-backup-content>
     <exclude domain="database" path="." />
     <exclude domain="sharedpref" path="active_trip_checkpoint.xml" />
+    <!-- The backup password, encrypted with a key that only this phone has. -->
+    <exclude domain="sharedpref" path="backup_secret.xml" />
     <exclude domain="file" path="logs/" />
     <exclude domain="file" path="osmdroid/" />
 </full-backup-content>

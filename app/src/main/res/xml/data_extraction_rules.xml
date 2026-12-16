@@ -12,6 +12,8 @@
         <exclude domain="database" path="." />
         <!-- In-progress trip checkpoint (contains coordinates) -->
         <exclude domain="sharedpref" path="active_trip_checkpoint.xml" />
+        <!-- The backup password, encrypted with a key that only this phone has. -->
+        <exclude domain="sharedpref" path="backup_secret.xml" />
         <!-- App log files and cached map tiles (reveal where the user has been) -->
         <exclude domain="file" path="logs/" />
         <exclude domain="file" path="osmdroid/" />

@@ -128,6 +128,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.opum.tricktrack.R
+import androidx.compose.material3.LinearProgressIndicator
+import ch.opum.tricktrack.backup.BackupFiles
 import ch.opum.tricktrack.ui.ConnectedChoiceRow
 import ch.opum.tricktrack.ui.ChoiceOption
 import ch.opum.tricktrack.ui.TripTypeToggle
@@ -1470,19 +1472,31 @@ fun SettingsScreen(
             ) {
                 Column(Modifier.padding(16.dp)) {
                     val exportLauncher = rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.CreateDocument("application/json"),
-                        onResult = { uri ->
-                        uri?.let {
-                            backupViewModel.createBackup(it) // Changed from exportBackup to createBackup
-                        }
-                    }
+                        contract = ActivityResultContracts.CreateDocument(BackupFiles.MIME_PLAIN),
+                        onResult = { uri -> uri?.let { backupViewModel.createBackup(it) } }
                     )
+                    // A password-protected backup is not JSON: its own type and extension.
+                    val protectedExportLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.CreateDocument(BackupFiles.MIME_ENCRYPTED),
+                        onResult = { uri -> uri?.let { backupViewModel.createBackup(it) } }
+                    )
+                    val backupPasswordSet by backupViewModel.backupPasswordSet.collectAsStateWithLifecycle()
+                    val passwordPrompt by backupViewModel.passwordPrompt.collectAsStateWithLifecycle()
+                    val backupWorking by backupViewModel.isWorking.collectAsStateWithLifecycle()
+                    passwordPrompt?.let { prompt ->
+                        BackupPasswordSheet(
+                            confirm = false,
+                            wrongPassword = prompt.wrongPassword,
+                            onDone = { backupViewModel.restoreBackup(prompt.uri, it) },
+                            onDismiss = { backupViewModel.cancelPasswordPrompt() }
+                        )
+                    }
 
                     val importLauncher = rememberLauncherForActivityResult(
                         contract = ActivityResultContracts.OpenDocument(),
                         onResult = { uri ->
                             if (uri != null) {
-                                backupViewModel.restoreBackup(uri) // Changed from importBackup to restoreBackup
+                                backupViewModel.restoreBackup(uri)
                             }
                         }
                     )
@@ -1494,7 +1508,12 @@ fun SettingsScreen(
                         Button(
                             onClick = {
                                 val timeStamp = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.getDefault()).format(Date())
-                                exportLauncher.launch("tricktrack-backup_$timeStamp.json")
+                                val name = "${BackupFiles.PREFIX}$timeStamp"
+                                if (backupPasswordSet) {
+                                    protectedExportLauncher.launch(name + BackupFiles.EXT_ENCRYPTED)
+                                } else {
+                                    exportLauncher.launch(name + BackupFiles.EXT_PLAIN)
+                                }
                             },
                             modifier = Modifier.weight(1f)
                         ) {
@@ -1518,7 +1537,8 @@ fun SettingsScreen(
 
                         Button(
                             onClick = {
-                                importLauncher.launch(arrayOf("application/json"))
+                                // Protected backups (.ttbackup) show up as binary files.
+                                importLauncher.launch(arrayOf(BackupFiles.MIME_PLAIN, BackupFiles.MIME_ENCRYPTED))
                             },
                             modifier = Modifier.weight(1f)
                         ) {
@@ -1539,6 +1559,10 @@ fun SettingsScreen(
                                 )
                             }
                         }
+                    }
+                    if (backupWorking) {
+                        // Deriving the key from the password takes a moment.
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                     }
                     if (showSettingsHelp) {
                         SettingHelpBox(helpText = stringResource(R.string.settings_help_manual_backup_restore))

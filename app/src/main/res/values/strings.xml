@@ -453,7 +453,7 @@
     <string name="settings_help_calculate_expenses">Automatically calculates trip expenses based on your set rate.</string>
     <string name="settings_help_expense_rate_currency">Set the expense reimbursement rate per distance unit and currency.</string>
     <string name="settings_help_schedule">Set scheduled hours during which trips are tracked or classified.</string>
-    <string name="settings_help_manual_backup_restore">Create a manual JSON backup of all trips and settings or restore a previous backup file.</string>
+    <string name="settings_help_manual_backup_restore">Create a manual backup of all trips and settings or restore a previous backup file.</string>
     <string name="settings_help_auto_backup_toggle">Enables automatic background backups on a fixed schedule.</string>
     <string name="settings_help_auto_backup_folder_select">Select the target folder where automatic backups will be saved.</string>
     <string name="settings_help_auto_backup_frequency">Set how often automatic backups are generated (Daily, Weekly, or Monthly).</string>
@@ -544,4 +544,23 @@
     <string name="place_trip_type_label">Trips here are</string>
     <string name="place_trip_type_none">No rule</string>
     <string name="place_trip_type_hint">Trips starting or ending here get this type. If the other end has a different type, your schedule or default type decides.</string>
+    <string name="backup_password_switch">Protect backups with a password</string>
+    <string name="backup_password_switch_on">Backups are encrypted</string>
+    <string name="backup_password_switch_off">Backups are saved unencrypted</string>
+    <string name="backup_password_change">Change password</string>
+    <string name="backup_password_set_title">Backup password</string>
+    <string name="backup_password_set_message">Manual and automatic backups will be encrypted with this password. Write it down somewhere safe: if you forget it, nobody can open these backups, not even TrickTrack.</string>
+    <string name="backup_password_label">Password</string>
+    <string name="backup_password_repeat_label">Repeat password</string>
+    <string name="backup_password_too_short">At least %1$d characters</string>
+    <string name="backup_password_mismatch">The passwords don\'t match</string>
+    <string name="backup_password_show">Show password</string>
+    <string name="backup_password_hide">Hide password</string>
+    <string name="backup_password_enter_title">Protected backup</string>
+    <string name="backup_password_enter_message">This backup is protected with a password. Enter it to restore the backup.</string>
+    <string name="backup_password_wrong">Wrong password, or the file is damaged.</string>
+    <string name="backup_password_off_title">Turn off the backup password?</string>
+    <string name="backup_password_off_message">New backups will be saved unencrypted. Backups made so far stay protected with their password.</string>
+    <string name="backup_password_off_confirm">Turn off</string>
+    <string name="settings_help_backup_password">Encrypts backup files with AES-256. The password is kept on this phone, encrypted, so automatic backups work without you. Each backup keeps the password it was made with.</string>
 </resources>

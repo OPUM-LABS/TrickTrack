@@ -24,6 +24,17 @@ class BackupFilesTest {
     }
 
     @Test
+    fun housekeepingCountsProtectedAndPlainBackupsTogether() {
+        // After switching the password on, the folder holds both kinds; the newest five stay.
+        val plain = (1..4).map { "tricktrack-backup_0$it.json" to it * 1000L }
+        val protected = (5..7).map { "tricktrack-backup_0$it.ttbackup" to it * 1000L }
+        assertEquals(
+            listOf("tricktrack-backup_02.json", "tricktrack-backup_01.json"),
+            BackupFiles.toDelete(plain + protected + ("other.ttbackup" to 0L))
+        )
+    }
+
+    @Test
     fun fiveOrFewerBackupsAreAllKept() {
         val backups = (1..5).map { "tricktrack-backup_$it.json" to it.toLong() }
         assertEquals(emptyList<String>(), BackupFiles.toDelete(backups + ("photo.jpg" to 0L)))

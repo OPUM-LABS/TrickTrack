@@ -6,6 +6,8 @@ import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ch.opum.tricktrack.R
+import ch.opum.tricktrack.backup.BackupCrypto
+import ch.opum.tricktrack.backup.BackupPasswordStore
 import ch.opum.tricktrack.backup.BackupScheduler
 import ch.opum.tricktrack.data.BackupContainer
 import ch.opum.tricktrack.data.Trip
@@ -15,9 +17,13 @@ import ch.opum.tricktrack.domain.TrackingController
 import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
 import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class BackupViewModel(
     application: Application,
@@ -86,30 +92,101 @@ class BackupViewModel(
         }
     }
 
+    // --- Backup password
+
+    private val _backupPasswordSet = MutableStateFlow(BackupPasswordStore.isSet(application))
+    /** Whether backups are protected with a password (manual and automatic). */
+    val backupPasswordSet: StateFlow<Boolean> = _backupPasswordSet
+
+    fun setBackupPassword(password: CharArray) {
+        viewModelScope.launch(Dispatchers.IO) {
+            BackupPasswordStore.save(getApplication(), password)
+            password.fill(' ')
+            _backupPasswordSet.value = true
+        }
+    }
+
+    fun clearBackupPassword() {
+        BackupPasswordStore.clear(getApplication())
+        _backupPasswordSet.value = false
+    }
+
+    /** A protected backup to restore that needs the password. [wrongPassword]: the last one didn't fit. */
+    data class PasswordPrompt(val uri: Uri, val wrongPassword: Boolean)
+
+    private val _passwordPrompt = MutableStateFlow<PasswordPrompt?>(null)
+    val passwordPrompt: StateFlow<PasswordPrompt?> = _passwordPrompt
+
+    fun cancelPasswordPrompt() {
+        _passwordPrompt.value = null
+    }
+
+    /** Whether a protected backup is being written or opened (key derivation takes a moment). */
+    private val _isWorking = MutableStateFlow(false)
+    val isWorking: StateFlow<Boolean> = _isWorking
+
     fun createBackup(uri: Uri) {
         viewModelScope.launch {
+            _isWorking.value = true
             try {
                 val container = tripRepository.getAllDataForBackup()
                     .copy(settings = userPreferencesRepository.settingsForBackup())
                 val gson = Gson()
                 val json = gson.toJson(container)
+                val content = withContext(Dispatchers.Default) {
+                    val password = BackupPasswordStore.load(getApplication())
+                    if (BackupPasswordStore.isSet(getApplication()) && password == null) {
+                        // Never write a plain file when the user asked for protected ones.
+                        throw IllegalStateException("Backup password can't be read")
+                    }
+                    password?.let { BackupCrypto.encrypt(json.toByteArray(), it).also { _ -> it.fill(' ') } }
+                        ?: json.toByteArray()
+                }
 
-                getApplication<Application>().contentResolver.openOutputStream(uri)?.use {
-                    it.write(json.toByteArray())
+                withContext(Dispatchers.IO) {
+                    getApplication<Application>().contentResolver.openOutputStream(uri)?.use {
+                        it.write(content)
+                    }
                 }
                 Toast.makeText(getApplication(), R.string.backup_successful, Toast.LENGTH_SHORT).show()
             } catch (_: Exception) {
                 Toast.makeText(getApplication(), R.string.backup_failed, Toast.LENGTH_SHORT).show()
+            } finally {
+                _isWorking.value = false
             }
         }
     }
 
-    fun restoreBackup(uri: Uri) {
+    /**
+     * Restores a backup. A protected one is opened with [password] (typed by the user), else with the stored backup
+     * password; if neither fits, the user is asked ([passwordPrompt]).
+     */
+    fun restoreBackup(uri: Uri, password: CharArray? = null) {
+        _passwordPrompt.value = null
         viewModelScope.launch {
+            _isWorking.value = true
             try {
-                val json = getApplication<Application>().contentResolver.openInputStream(uri)?.use {
-                    it.reader().readText()
+                val bytes = withContext(Dispatchers.IO) {
+                    getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes() }
                 } ?: throw Exception("Could not read backup file")
+                val json = if (BackupCrypto.isEncrypted(bytes)) {
+                    val key = password ?: withContext(Dispatchers.IO) { BackupPasswordStore.load(getApplication()) }
+                    if (key == null) {
+                        _passwordPrompt.value = PasswordPrompt(uri, wrongPassword = false)
+                        return@launch
+                    }
+                    try {
+                        withContext(Dispatchers.Default) { String(BackupCrypto.decrypt(bytes, key), Charsets.UTF_8) }
+                    } catch (_: BackupCrypto.WrongPasswordException) {
+                        // A typed password was wrong; a stored one may just be from before a password change.
+                        _passwordPrompt.value = PasswordPrompt(uri, wrongPassword = password != null)
+                        return@launch
+                    } finally {
+                        key.fill(' ')
+                    }
+                } else {
+                    String(bytes, Charsets.UTF_8)
+                }
 
                 val gson = Gson()
                 var restoredContainer: BackupContainer? = null
@@ -147,6 +224,8 @@ class BackupViewModel(
 
             } catch (_: Exception) {
                 Toast.makeText(getApplication(), R.string.import_failed, Toast.LENGTH_SHORT).show()
+            } finally {
+                _isWorking.value = false
             }
         }
     }
