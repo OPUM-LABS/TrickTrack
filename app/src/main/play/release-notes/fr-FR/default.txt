@@ -1,8 +1,9 @@
-• Confidentialité : adresses via OpenStreetMap (Photon) au lieu de Google
-• Les trajets ne sont plus inclus dans la sauvegarde Google Drive
-• Une sauvegarde endommagée n'efface plus vos données
-• Les trajets interrompus sont enregistrés pour vérification
-• Vérification du serveur Photon corrigée, réseau plus fiable
-• Journalisation plus légère, journaux de diagnostic plus clairs
+• Nouveau design Material 3 Expressive à votre couleur d'accent
+• Sauvegardes protégées par mot de passe, avec vos réglages
+• Les favoris peuvent fixer le type de trajet
+• Validez en Professionnel ou Personnel depuis la notification
+• Notifications groupées, « Vous conduisez toujours ? » sonore, Annuler après refus
+• Corrigé : perte GPS, trajets après minuit, mode odomètre, sauvegardes
+• Démarrage plus rapide
 
-Full changelog: https://github.com/OPUM-LABS/TrickTrack/releases/tag/v2.7.2
+Full changelog: https://github.com/OPUM-LABS/TrickTrack/releases/tag/v3.0.0

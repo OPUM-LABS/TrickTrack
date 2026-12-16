@@ -1,8 +1,9 @@
-• Privacy: addresses are now looked up via OpenStreetMap (Photon), not Google
-• Trip data is no longer included in Google Drive backups
-• Restoring a damaged backup no longer erases your existing data
-• Trips interrupted by an unexpected tracking stop are saved for review
-• Fixed Photon server check; more reliable network requests
-• Lighter background logging, clearer diagnostics logs
+• New Material 3 Expressive design in your accent colour
+• Password-protected backups; backups now include your settings
+• Favourite places can set the trip type
+• Approve trips as Business or Personal right from the notification
+• Grouped review notifications, audible "Still driving?", Undo after Decline
+• Many fixes: GPS loss, trips over midnight, odometer mode, backups
+• Faster app start
 
-Full changelog: https://github.com/OPUM-LABS/TrickTrack/releases/tag/v2.7.2
+Full changelog: https://github.com/OPUM-LABS/TrickTrack/releases/tag/v3.0.0

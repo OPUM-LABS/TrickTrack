@@ -1,0 +1,9 @@
+• Nouveau design Material 3 Expressive à votre couleur d'accent
+• Sauvegardes protégées par mot de passe, avec vos réglages
+• Les favoris peuvent fixer le type de trajet
+• Validez en Professionnel ou Personnel depuis la notification
+• Notifications groupées, « Vous conduisez toujours ? » sonore, Annuler après refus
+• Corrigé : perte GPS, trajets après minuit, mode odomètre, sauvegardes
+• Démarrage plus rapide
+
+Full changelog: https://github.com/OPUM-LABS/TrickTrack/releases/tag/v3.0.0

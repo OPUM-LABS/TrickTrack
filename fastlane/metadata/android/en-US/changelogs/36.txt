@@ -1,0 +1,9 @@
+• New Material 3 Expressive design in your accent colour
+• Password-protected backups; backups now include your settings
+• Favourite places can set the trip type
+• Approve trips as Business or Personal right from the notification
+• Grouped review notifications, audible "Still driving?", Undo after Decline
+• Many fixes: GPS loss, trips over midnight, odometer mode, backups
+• Faster app start
+
+Full changelog: https://github.com/OPUM-LABS/TrickTrack/releases/tag/v3.0.0

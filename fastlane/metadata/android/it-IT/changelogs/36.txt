@@ -1,0 +1,9 @@
+• Nuovo design Material 3 Expressive nel tuo colore d'accento
+• Backup protetti da password, ora con le tue impostazioni
+• I preferiti possono impostare il tipo di viaggio
+• Approva i viaggi come Lavoro o Personale dalla notifica
+• Notifiche raggruppate, «Stai ancora guidando?» sonoro, Annulla dopo il rifiuto
+• Correzioni: perdita GPS, viaggi oltre mezzanotte, modalità contachilometri, backup
+• Avvio più rapido
+
+Full changelog: https://github.com/OPUM-LABS/TrickTrack/releases/tag/v3.0.0

@@ -1,0 +1,9 @@
+• Neues Material-3-Expressive-Design in Ihrer Akzentfarbe
+• Passwortgeschützte Backups, jetzt mit Ihren Einstellungen
+• Favoriten können den Fahrttyp festlegen
+• Fahrten in der Benachrichtigung als Geschäftlich oder Privat bestätigen
+• Gruppierte Hinweise, hörbares „Fahren Sie noch?“, Rückgängig nach Ablehnen
+• Korrigiert: GPS-Verlust, Fahrten über Mitternacht, Kilometerzähler-Modus, Backups
+• Schnellerer Start
+
+Full changelog: https://github.com/OPUM-LABS/TrickTrack/releases/tag/v3.0.0
