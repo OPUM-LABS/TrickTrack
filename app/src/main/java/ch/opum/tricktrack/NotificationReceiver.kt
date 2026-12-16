@@ -42,11 +42,40 @@ class NotificationReceiver : BroadcastReceiver() {
             }
             ACTION_DECLINE_TRIP -> {
                 AppLogger.log("NotificationReceiver", "Declining trip: $tripId")
+                val pendingResult = goAsync()
                 application.applicationScope.launch(Dispatchers.IO) {
-                    val trip = repository.getTripById(tripId)
-                    trip?.let {
-                        repository.deleteTrip(it)
-                        TripNotificationManager.cancelTripNotification(context, tripId)
+                    try {
+                        val trip = repository.getTripById(tripId)
+                        if (trip == null || trip.isConfirmed) {
+                            // Already handled in the app: only the notification is left.
+                            TripNotificationManager.cancelTripNotification(context, tripId)
+                        } else {
+                            DeclinedTrips.save(context, trip)
+                            application.tripActions.delete(trip)
+                            TripNotificationManager.sendTripDeclinedNotification(context, trip)
+                        }
+                    } finally {
+                        pendingResult.finish()
+                    }
+                }
+            }
+            ACTION_UNDO_DECLINE -> {
+                AppLogger.log("NotificationReceiver", "Undoing decline of trip: $tripId")
+                val pendingResult = goAsync()
+                application.applicationScope.launch(Dispatchers.IO) {
+                    try {
+                        val trip = DeclinedTrips.take(context, tripId)
+                        if (trip != null && repository.getTripById(tripId) == null) {
+                            repository.insert(trip)
+                            val unit = application.userPreferencesRepository.distanceUnit.first()
+                            TripNotificationManager.sendTripReviewNotification(context, trip, unit, silent = true)
+                        } else {
+                            TripNotificationManager.cancelTripNotification(context, tripId)
+                        }
+                    } catch (e: Exception) {
+                        AppLogger.log("NotificationReceiver", "Undo failed: ${e.javaClass.simpleName}")
+                    } finally {
+                        pendingResult.finish()
                     }
                 }
             }
@@ -56,5 +85,6 @@ class NotificationReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_ACCEPT_TRIP = "ch.opum.tricktrack.ACTION_ACCEPT_TRIP"
         const val ACTION_DECLINE_TRIP = "ch.opum.tricktrack.ACTION_DECLINE_TRIP"
+        const val ACTION_UNDO_DECLINE = "ch.opum.tricktrack.ACTION_UNDO_DECLINE"
     }
 }

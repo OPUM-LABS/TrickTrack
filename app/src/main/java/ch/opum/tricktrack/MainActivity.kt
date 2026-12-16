@@ -228,18 +228,8 @@ fun MainScreen(
 
     LaunchedEffect(latestIntent) {
         latestIntent?.let { intent ->
-            if (intent.action == LocationService.ACTION_STOP) {
-                appViewModel.stopTrip()
-                navController.navigate(Route.Review) {
-                    popUpTo(navController.graph.findStartDestination().id) {
-                        saveState = true
-                    }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-                // Consume the action so it doesn't trigger again
-                intent.action = null
-            } else if (intent.getBooleanExtra("NAVIGATE_TO_REVIEW", false)) {
+            // The notification's Stop button ends the trip in the service itself, without opening the app.
+            if (intent.getBooleanExtra("NAVIGATE_TO_REVIEW", false)) {
                 navController.navigate(Route.Review) {
                     // Clear back stack to prevent navigating back to the previous screen
                     popUpTo(navController.graph.findStartDestination().id) {

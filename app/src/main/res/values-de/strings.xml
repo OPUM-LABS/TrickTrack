@@ -1,6 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="PluralsCandidate">
     <string name="app_name">TrickTrack</string>
-    <string name="trip_review_channel_id">trip_review_channel</string>
 
     <!-- Settings Screen -->
     <string name="settings_diagnostics_title">Diagnose</string>
@@ -520,4 +519,14 @@
     <string name="odometer_readings_dialog_text">Fahrten ohne Kilometerzähler-Modus ändern den Kilometerstand eines Fahrzeugs nicht. Geben Sie den aktuellen Stand jedes Fahrzeugs ein, damit die nächste Fahrt beim richtigen Wert beginnt.</string>
     <string name="odometer_readings_dialog_confirm">Einschalten</string>
     <string name="odometer_readings_dialog_below_stored">Nicht unter %1$s</string>
+    <string name="notification_content_route">%1$s ➔ %2$s</string>
+    <string name="notification_trip_declined_title">Fahrt gelöscht</string>
+    <string name="notification_action_undo">Rückgängig</string>
+    <string name="backup_notification_failed">Die automatische Sicherung ist fehlgeschlagen. Bitte prüfen Sie den Sicherungsordner in den Einstellungen.</string>
+    <string name="channel_tracking_name">Fahrtaufzeichnung</string>
+    <string name="channel_tracking_description">Wird angezeigt, während eine Fahrt aufgezeichnet wird.</string>
+    <string name="channel_monitoring_name">Warten auf Fahrten</string>
+    <string name="channel_monitoring_description">Wird angezeigt, während die automatische Aufzeichnung auf den Fahrtbeginn wartet.</string>
+    <string name="channel_still_driving_name">Fahren Sie noch?</string>
+    <string name="channel_still_driving_description">Fragt nach, ob Sie noch fahren, wenn das GPS-Signal verloren geht.</string>
 </resources>

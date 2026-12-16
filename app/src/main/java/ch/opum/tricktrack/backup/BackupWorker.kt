@@ -15,6 +15,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.documentfile.provider.DocumentFile
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import ch.opum.tricktrack.NotificationIds
 import ch.opum.tricktrack.R
 import ch.opum.tricktrack.TripApplication
 import ch.opum.tricktrack.data.dataStore
@@ -141,14 +142,11 @@ class BackupWorker(
             }
 
             val notificationManager = NotificationManagerCompat.from(applicationContext)
-            val notificationId = 1001 // Unique ID for backup notifications
 
             val title = applicationContext.getString(R.string.backup_notification_title)
-            val contentText = if (success) {
-                applicationContext.getString(R.string.backup_notification_text)
-            } else {
-                applicationContext.getString(R.string.import_failed) // Reusing this string for backup failure
-            }
+            val contentText = applicationContext.getString(
+                if (success) R.string.backup_notification_text else R.string.backup_notification_failed
+            )
 
             val builder = NotificationCompat.Builder(applicationContext, "backup_channel")
                 .setSmallIcon(R.drawable.ic_backup)
@@ -156,8 +154,10 @@ class BackupWorker(
                 .setContentText(contentText)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
+                // A backup that worked is only noted; a failed one alerts, so it gets fixed.
+                .setSilent(success)
 
-            notificationManager.notify(notificationId, builder.build())
+            notificationManager.notify(NotificationIds.BACKUP, builder.build())
         } catch (_: SecurityException) {
             // Handle potential SecurityException
         }

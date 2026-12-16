@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="PluralsCandidate">
     <string name="app_name">TrickTrack</string>
-    <string name="trip_review_channel_id">trip_review_channel</string>
 
     <!-- Settings Screen -->
     <string name="settings_diagnostics_title">Diagnostics</string>
@@ -533,4 +532,14 @@
     <string name="odometer_readings_dialog_text">Les trajets enregistrés sans le mode odomètre ne modifient pas le kilométrage d\'un véhicule. Saisissez le kilométrage actuel de chaque véhicule pour que le prochain trajet commence à la bonne valeur.</string>
     <string name="odometer_readings_dialog_confirm">Activer</string>
     <string name="odometer_readings_dialog_below_stored">Pas en dessous de %1$s</string>
+    <string name="notification_content_route">%1$s ➔ %2$s</string>
+    <string name="notification_trip_declined_title">Trajet supprimé</string>
+    <string name="notification_action_undo">Annuler</string>
+    <string name="backup_notification_failed">La sauvegarde automatique a échoué. Veuillez vérifier le dossier de sauvegarde dans les paramètres.</string>
+    <string name="channel_tracking_name">Enregistrement du trajet</string>
+    <string name="channel_tracking_description">Affichée pendant l\'enregistrement d\'un trajet.</string>
+    <string name="channel_monitoring_name">En attente de trajets</string>
+    <string name="channel_monitoring_description">Affichée pendant que le suivi automatique attend le début d\'un trajet.</string>
+    <string name="channel_still_driving_name">Vous conduisez toujours ?</string>
+    <string name="channel_still_driving_description">Demande si vous conduisez toujours lorsque le signal GPS est perdu.</string>
 </resources>

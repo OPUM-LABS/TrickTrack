@@ -74,8 +74,12 @@ class TripActions(
      * false, and changes nothing, when an older trip of the same vehicle still waits in Review (odometer mode).
      */
     suspend fun approveFromNotification(tripId: Long, defaultIsBusiness: Boolean, isOdometerMode: Boolean): Boolean {
-        val trip = repository.getTripById(tripId) ?: return true
-        if (trip.isConfirmed) return true
+        val trip = repository.getTripById(tripId)
+        if (trip == null || trip.isConfirmed) {
+            // Already handled in the app: only the notification is left.
+            TripNotificationManager.cancelTripNotification(context, tripId)
+            return true
+        }
         val waiting = repository.unconfirmedTrips.first().map { it.trip }
         if (isOdometerMode && TripRules.hasOlderPendingTrip(waiting, trip, trip.vehicleId)) return false
         val startOdometer = if (isOdometerMode) chainStart(trip) else null

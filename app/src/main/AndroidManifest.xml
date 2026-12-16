@@ -80,6 +80,7 @@
             <intent-filter>
                 <action android:name="ch.opum.tricktrack.ACTION_ACCEPT_TRIP" />
                 <action android:name="ch.opum.tricktrack.ACTION_DECLINE_TRIP" />
+                <action android:name="ch.opum.tricktrack.ACTION_UNDO_DECLINE" />
             </intent-filter>
         </receiver>
 

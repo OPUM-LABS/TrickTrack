@@ -540,12 +540,13 @@ class LocationService : Service() {
             .setSmallIcon(R.drawable.tricktrack_outline)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setContentIntent(openAppIntent())
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            startForeground(NotificationIds.TRACKING, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         } else {
-            startForeground(1, notification)
+            startForeground(NotificationIds.TRACKING, notification)
         }
         isForeground = true
 
@@ -589,9 +590,9 @@ class LocationService : Service() {
                 .setSilent(true)
                 .build()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+                startForeground(NotificationIds.TRACKING, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
             } else {
-                startForeground(1, notification)
+                startForeground(NotificationIds.TRACKING, notification)
             }
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -636,9 +637,9 @@ class LocationService : Service() {
 
         val notification = buildNotification(0.0)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            startForeground(NotificationIds.TRACKING, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         } else {
-            startForeground(1, notification)
+            startForeground(NotificationIds.TRACKING, notification)
         }
         isForeground = true
 
@@ -853,7 +854,7 @@ class LocationService : Service() {
                 val check = stillnessDetector.check(reference, fix, prevLocationTime, now, minSpeedValue)
                 if (wasAskingDriver) {
                     AppLogger.log("LocationService", "GPS signal back. Withdrawing the 'Still driving?' question.")
-                    notificationManager.cancel(2)
+                    notificationManager.cancel(NotificationIds.STILL_DRIVING)
                 }
 
                 // Logging only: while driving the timer is restarted on every fix, so log the
@@ -953,7 +954,7 @@ class LocationService : Service() {
                         }
                         StillnessTimeout.END_TRIP_SIGNAL_LOST -> {
                             AppLogger.log("LocationService", "No GPS signal and no answer. Ending auto trip at the last fix.")
-                            notificationManager.cancel(2)
+                            notificationManager.cancel(NotificationIds.STILL_DRIVING)
                             stopAutoTripAndSaveForReview(endAtLastFix = true)
                         }
                     }
@@ -963,14 +964,11 @@ class LocationService : Service() {
     }
 
     private fun buildNotification(distance: Double): android.app.Notification {
-        val stopIntent = Intent(this, MainActivity::class.java).apply {
-            action = ACTION_STOP
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        }
-        val stopPendingIntent = PendingIntent.getActivity(
+        // Stop ends the trip here in the service, without opening the app; tapping the notification opens it.
+        val stopPendingIntent = PendingIntent.getService(
             this,
             0,
-            stopIntent,
+            Intent(this, LocationService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -983,6 +981,7 @@ class LocationService : Service() {
             .setSmallIcon(R.drawable.tricktrack_logo)
             .setOngoing(true)
             .setSilent(true)
+            .setContentIntent(openAppIntent())
             .addAction(R.drawable.ic_stop, getString(R.string.stop), stopPendingIntent)
             .setOnlyAlertOnce(true)
             .setColorized(true)
@@ -995,7 +994,7 @@ class LocationService : Service() {
 
     private fun updateNotification(distance: Double) {
         val notification = buildNotification(distance)
-        notificationManager.notify(1, notification)
+        notificationManager.notify(NotificationIds.TRACKING, notification)
     }
 
     private fun startAutoTrip() {
@@ -1194,22 +1193,26 @@ class LocationService : Service() {
         val yesPendingIntent = PendingIntent.getService(this, 10, yesIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val noPendingIntent = PendingIntent.getService(this, 11, noIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        val notification = NotificationCompat.Builder(this, "tracking_channel")
+        // Its own channel with high importance: on the low-importance tracking channel it made no sound and did not
+        // pop up, so the trip ended without the driver noticing.
+        val notification = NotificationCompat.Builder(this, STILL_DRIVING_CHANNEL)
             .setContentTitle(getString(R.string.notification_still_driving_title))
             .setContentText(getString(R.string.notification_still_driving_text))
             .setSmallIcon(R.drawable.tricktrack_logo)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setContentIntent(openAppIntent())
             .addAction(0, getString(R.string.yes), yesPendingIntent)
             .addAction(0, getString(R.string.no), noPendingIntent)
             .setAutoCancel(true)
             .build()
         
-        notificationManager.notify(2, notification)
+        notificationManager.notify(NotificationIds.STILL_DRIVING, notification)
     }
 
     private suspend fun restartStillnessTimer() {
-        notificationManager.cancel(2)
+        notificationManager.cancel(NotificationIds.STILL_DRIVING)
         stillnessDetector.driverAnswered()
         val stillnessTimerValue = userPreferencesRepository.stillnessTimer.first() * 1000L
         withContext(Dispatchers.Main) {
@@ -1217,26 +1220,38 @@ class LocationService : Service() {
         }
     }
 
-    private fun createNotificationChannels() {
-        val trackingName = "Trip Tracking"
-        val trackingDesc = "Active trip tracking updates"
-        val trackingImportance = NotificationManager.IMPORTANCE_LOW
-        val trackingChannel = NotificationChannel("tracking_channel", trackingName, trackingImportance).apply {
-            description = trackingDesc
-        }
+    /** Opens the app as it is (no restart). */
+    private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
+        this,
+        0,
+        Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
 
-        val monitoringName = "Background Service"
-        val monitoringDesc = "Background movement detection"
-        val monitoringImportance = NotificationManager.IMPORTANCE_LOW
-        val monitoringChannel = NotificationChannel("monitoring_channel", monitoringName, monitoringImportance).apply {
-            description = monitoringDesc
+    /** Names and descriptions in the app's language; creating a channel again only updates them. */
+    private fun createNotificationChannels() {
+        val trackingChannel = NotificationChannel(
+            "tracking_channel", getString(R.string.channel_tracking_name), NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = getString(R.string.channel_tracking_description)
+        }
+        val monitoringChannel = NotificationChannel(
+            "monitoring_channel", getString(R.string.channel_monitoring_name), NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = getString(R.string.channel_monitoring_description)
             setShowBadge(false)
+        }
+        val stillDrivingChannel = NotificationChannel(
+            STILL_DRIVING_CHANNEL, getString(R.string.channel_still_driving_name), NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = getString(R.string.channel_still_driving_description)
         }
 
         val notificationManager: NotificationManager =
             getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.createNotificationChannel(trackingChannel)
         notificationManager.createNotificationChannel(monitoringChannel)
+        notificationManager.createNotificationChannel(stillDrivingChannel)
     }
 
     companion object {
@@ -1246,6 +1261,7 @@ class LocationService : Service() {
             private set
 
         const val STOP_REASON_SHUTDOWN = "SHUTDOWN"
+        private const val STILL_DRIVING_CHANNEL = "still_driving_channel"
         const val STOP_REASON_SERVICE_STOPPED = "SERVICE_STOPPED"
 
         private const val GPS_ELEVATION_TIMEOUT_MS = 60_000L

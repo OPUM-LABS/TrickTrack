@@ -1,6 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="PluralsCandidate">
     <string name="app_name">TrickTrack</string>
-    <string name="trip_review_channel_id">trip_review_channel</string>
 
     <!-- Settings Screen -->
     <string name="settings_diagnostics_title">Diagnostics</string>
@@ -522,4 +521,14 @@
     <string name="odometer_readings_dialog_text">Trips recorded without odometer mode don\'t change a vehicle\'s reading. Enter each vehicle\'s current reading, so the next trip starts at the right value.</string>
     <string name="odometer_readings_dialog_confirm">Turn on</string>
     <string name="odometer_readings_dialog_below_stored">Not below %1$s</string>
+    <string name="notification_content_route">%1$s ➔ %2$s</string>
+    <string name="notification_trip_declined_title">Trip deleted</string>
+    <string name="notification_action_undo">Undo</string>
+    <string name="backup_notification_failed">The automatic backup failed. Please check the backup folder in the settings.</string>
+    <string name="channel_tracking_name">Trip recording</string>
+    <string name="channel_tracking_description">Shown while a trip is being recorded.</string>
+    <string name="channel_monitoring_name">Waiting for trips</string>
+    <string name="channel_monitoring_description">Shown while automatic tracking waits for you to start driving.</string>
+    <string name="channel_still_driving_name">Still driving?</string>
+    <string name="channel_still_driving_description">Asks whether you are still driving when the GPS signal is lost.</string>
 </resources>
