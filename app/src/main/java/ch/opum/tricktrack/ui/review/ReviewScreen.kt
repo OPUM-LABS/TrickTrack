@@ -1,6 +1,8 @@
 package ch.opum.tricktrack.ui.review
 
 import androidx.compose.ui.res.pluralStringResource
+import ch.opum.tricktrack.ui.DialogConfirmButton
+import ch.opum.tricktrack.ui.DialogCancelButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.BorderStroke
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,8 +35,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AssistChip
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Bluetooth
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.TouchApp
@@ -51,7 +50,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -800,27 +798,17 @@ fun ReviewTripCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val endOdometerKm = if (isOdometerModeEnabled && activeVehicle != null) endOdoKmTyped else null
-                OutlinedButton(
+                // Same buttons as the dialogs; Discard deletes the trip, so it is the red one here.
+                DialogCancelButton(
                     onClick = onDiscard,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(stringResource(R.string.review_discard_button), maxLines = 1)
-                }
-                Button(
+                    label = stringResource(R.string.review_discard_button),
+                    destructive = true
+                )
+                DialogConfirmButton(
                     onClick = { onApprove(selectedType, activeVehicle, endOdometerKm, note) },
-                    shapes = ButtonDefaults.shapes(),
-                    enabled = !isOdometerError && !waitsForOlderTrip,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                ) {
-                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(stringResource(R.string.review_approve_button), maxLines = 1)
-                }
+                    label = stringResource(R.string.review_approve_button),
+                    enabled = !isOdometerError && !waitsForOlderTrip
+                )
             }
         }
     }

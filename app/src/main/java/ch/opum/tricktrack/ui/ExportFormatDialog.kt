@@ -1,6 +1,8 @@
 package ch.opum.tricktrack.ui
 
 import androidx.compose.ui.res.pluralStringResource
+import ch.opum.tricktrack.ui.DialogCancelButton
+import ch.opum.tricktrack.ui.DialogButtonRow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.BorderStroke
@@ -624,11 +626,8 @@ fun ExportFormatDialog(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                DialogDeclineButton(onClick = onDismiss)
+            DialogButtonRow {
+                DialogCancelButton(onClick = onDismiss, label = stringResource(R.string.button_close))
             }
         }
     }

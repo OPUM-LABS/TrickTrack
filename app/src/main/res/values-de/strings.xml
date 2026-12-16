@@ -535,4 +535,7 @@
     </plurals>
     <string name="settings_help_open_section">Öffnen Sie einen Bereich, um die Hilfe-Notizen zu sehen</string>
     <string name="about_font_attribution">Handschrift: Caveat (SIL Open Font License)</string>
+    <string name="button_apply">Anwenden</string>
+    <string name="button_merge">Zusammenführen</string>
+    <string name="button_add">Hinzufügen</string>
 </resources>

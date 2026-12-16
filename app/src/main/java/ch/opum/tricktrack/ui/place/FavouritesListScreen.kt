@@ -81,8 +81,9 @@ import ch.opum.tricktrack.TripApplication
 import ch.opum.tricktrack.data.CarBrandHelper
 import ch.opum.tricktrack.data.place.SavedPlace
 import ch.opum.tricktrack.ui.ClearableTextField
-import ch.opum.tricktrack.ui.DialogAcceptButton
-import ch.opum.tricktrack.ui.DialogDeclineButton
+import ch.opum.tricktrack.ui.DialogConfirmButton
+import ch.opum.tricktrack.ui.DialogCancelButton
+import ch.opum.tricktrack.ui.DialogButtonRow
 import ch.opum.tricktrack.ui.ThousandsSeparatorTransformation
 import ch.opum.tricktrack.ui.ViewModelFactory
 import ch.opum.tricktrack.ui.clearFocusOnTap
@@ -539,14 +540,10 @@ fun AddSimpleItemBottomSheet(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DialogDeclineButton(onClick = onDismiss)
-                Spacer(modifier = Modifier.width(12.dp))
-                DialogAcceptButton(
+            DialogButtonRow {
+                DialogCancelButton(onClick = onDismiss)
+                DialogConfirmButton(
+                    label = stringResource(R.string.button_add),
                     onClick = {
                         scope.launch { sheetState.hide() }.invokeOnCompletion {
                             if (!sheetState.isVisible) {
@@ -684,14 +681,9 @@ fun EditSimpleItemBottomSheet(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DialogDeclineButton(onClick = onDismiss)
-                Spacer(modifier = Modifier.width(12.dp))
-                DialogAcceptButton(
+            DialogButtonRow {
+                DialogCancelButton(onClick = onDismiss)
+                DialogConfirmButton(
                     onClick = {
                         scope.launch { sheetState.hide() }.invokeOnCompletion {
                             if (!sheetState.isVisible) {

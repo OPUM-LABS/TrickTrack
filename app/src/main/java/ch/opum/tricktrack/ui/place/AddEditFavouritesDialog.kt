@@ -47,8 +47,9 @@ import androidx.compose.ui.window.PopupProperties
 import ch.opum.tricktrack.R
 import ch.opum.tricktrack.data.place.SavedPlace
 import ch.opum.tricktrack.ui.ClearableTextField
-import ch.opum.tricktrack.ui.DialogAcceptButton
-import ch.opum.tricktrack.ui.DialogDeclineButton
+import ch.opum.tricktrack.ui.DialogConfirmButton
+import ch.opum.tricktrack.ui.DialogCancelButton
+import ch.opum.tricktrack.ui.DialogButtonRow
 import ch.opum.tricktrack.ui.LocationSuggestion
 import ch.opum.tricktrack.ui.clearFocusOnTap
 import kotlinx.coroutines.launch
@@ -180,17 +181,12 @@ fun AddEditPlaceDialog(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DialogDeclineButton(onClick = {
+            DialogButtonRow {
+                DialogCancelButton(onClick = {
                     clearAllSuggestions()
                     onDismiss()
                 })
-                Spacer(modifier = Modifier.width(12.dp))
-                DialogAcceptButton(
+                DialogConfirmButton(
                     onClick = {
                         selectedLatitude?.let { lat ->
                             selectedLongitude?.let { lon ->

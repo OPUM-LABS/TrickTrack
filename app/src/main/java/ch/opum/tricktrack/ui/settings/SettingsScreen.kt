@@ -1,6 +1,9 @@
 package ch.opum.tricktrack.ui.settings
 
 import ch.opum.tricktrack.ui.theme.LocalSuccessColors
+import ch.opum.tricktrack.ui.DialogConfirmButton
+import ch.opum.tricktrack.ui.DialogCancelButton
+import ch.opum.tricktrack.ui.DialogButtonRow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.Manifest
@@ -137,8 +140,6 @@ import ch.opum.tricktrack.data.ScheduleTypeTarget
 import ch.opum.tricktrack.logging.DebugExporter
 import ch.opum.tricktrack.ui.ClearableTextField
 import ch.opum.tricktrack.ui.ConfirmationBottomSheet
-import ch.opum.tricktrack.ui.DialogAcceptButton
-import ch.opum.tricktrack.ui.DialogDeclineButton
 import ch.opum.tricktrack.ui.DialogResetButton
 import ch.opum.tricktrack.ui.TimePickerDialog
 import ch.opum.tricktrack.ui.ViewModelFactory
@@ -262,6 +263,7 @@ fun rememberPermissionHelper(): (TrackingMode, onSuccess: () -> Unit) -> Unit {
             onDismiss = {
                 showDialog = false
             },
+            confirmLabel = confirmButtonText,
         )
     }
 
@@ -453,14 +455,15 @@ fun SettingsScreen(
                     }
                 }
                 Spacer(modifier = Modifier.height(24.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                DialogAcceptButton(
-                    onClick = {
-                        scope.launch { sheetState.hide() }.invokeOnCompletion {
-                            if (!sheetState.isVisible) showDeviceDialog = false
+                DialogButtonRow {
+                    DialogConfirmButton(
+                        label = stringResource(R.string.button_done),
+                        onClick = {
+                            scope.launch { sheetState.hide() }.invokeOnCompletion {
+                                if (!sheetState.isVisible) showDeviceDialog = false
+                            }
                         }
-                    }
-                )
+                    )
                 }
             }
         }
@@ -940,14 +943,9 @@ fun SettingsScreen(
                                         isFilled = true
                                     )
                                     Spacer(modifier = Modifier.height(32.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.End,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        DialogDeclineButton(onClick = { showDistanceDialog = false })
-                                        Spacer(modifier = Modifier.width(12.dp))
-                                        DialogAcceptButton(onClick = {
+                                    DialogButtonRow {
+                                        DialogCancelButton(onClick = { showDistanceDialog = false })
+                                        DialogConfirmButton(onClick = {
                                             val inputVal = tempRadius.toIntOrNull() ?: displayRadius
                                             val meters = DistanceFormatter.convertDisplayRadiusToMeters(inputVal, distanceUnit)
                                                 .coerceIn(SettingLimits.WAKE_UP_RADIUS_M)
@@ -1828,11 +1826,8 @@ else if (motionSensorInfo == null) {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                DialogDeclineButton(onClick = onDismiss)
+            DialogButtonRow {
+                DialogCancelButton(onClick = onDismiss, label = stringResource(R.string.button_close))
             }
         }
     }
@@ -2181,11 +2176,7 @@ fun ScheduleBottomSheet(
             Spacer(modifier = Modifier.height(32.dp))
 
             // Actions
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            DialogButtonRow {
                 DialogResetButton(
                     onClick = {
                         if (!customizeIndividualDays) {
@@ -2201,9 +2192,8 @@ fun ScheduleBottomSheet(
                         }
                     }
                 )
-                Spacer(modifier = Modifier.weight(1f))
-                DialogDeclineButton(onClick = onDismiss)
-                DialogAcceptButton(
+                DialogCancelButton(onClick = onDismiss)
+                DialogConfirmButton(
                     onClick = {
                         viewModel.updateScheduleSettings(
                             ScheduleSettings(

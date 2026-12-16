@@ -30,8 +30,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.opum.tricktrack.R
-import ch.opum.tricktrack.ui.DialogAcceptButton
-import ch.opum.tricktrack.ui.DialogDeclineButton
+import ch.opum.tricktrack.ui.DialogConfirmButton
+import ch.opum.tricktrack.ui.DialogCancelButton
+import ch.opum.tricktrack.ui.DialogButtonRow
 import ch.opum.tricktrack.ui.theme.SpecialThemeHelper
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -383,14 +384,10 @@ fun ColorPickerDialog(
             Spacer(modifier = Modifier.height(24.dp))
 
             // Action Buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DialogDeclineButton(onClick = onDismiss)
-                Spacer(modifier = Modifier.width(12.dp))
-                DialogAcceptButton(
+            DialogButtonRow {
+                DialogCancelButton(onClick = onDismiss)
+                DialogConfirmButton(
+                    label = stringResource(R.string.button_apply),
                     onClick = {
                         val colorLong = hsvToLong(hue, saturation, value)
                         onSave(colorLong, isDynamicSelected, selectedSpecialTheme)

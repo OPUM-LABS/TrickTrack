@@ -2,6 +2,13 @@ package ch.opum.tricktrack.ui
 
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Button
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
@@ -375,51 +382,87 @@ fun ClearableTextField(
     }
 }
 
+/**
+ * Bottom row of a dialog sheet: an optional small round action at the start ([DialogResetButton]), then the
+ * labelled buttons, all equally wide. Cancelling on the left, confirming on the right, as on the Review page and in
+ * the review notification.
+ */
 @Composable
-fun DialogAcceptButton(
-    onClick: () -> Unit,
+fun DialogButtonRow(
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    buttons: @Composable RowScope.() -> Unit
 ) {
-    FilledIconButton(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        // Expressive: the round button squares off a little while pressed
-        shapes = IconButtonDefaults.shapes(),
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        )
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = Icons.Default.Check,
-            contentDescription = stringResource(R.string.button_save),
-            tint = MaterialTheme.colorScheme.onPrimaryContainer
-        )
+        buttons()
     }
 }
 
+/**
+ * The confirming button of a dialog, labelled with what it does ("Save", "Apply", "Merge" …): a check mark alone
+ * meant something different in every dialog. [destructive] (red) only when confirming deletes data.
+ */
 @Composable
-fun DialogDeclineButton(
+fun RowScope.DialogConfirmButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    label: String = stringResource(R.string.button_save),
+    icon: ImageVector = Icons.Default.Check,
+    enabled: Boolean = true,
+    destructive: Boolean = false
 ) {
-    FilledIconButton(
+    Button(
         onClick = onClick,
-        modifier = modifier,
         enabled = enabled,
-        // Expressive: the round button squares off a little while pressed
-        shapes = IconButtonDefaults.shapes(),
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer
-        )
+        // Expressive: the button changes shape while pressed
+        shapes = ButtonDefaults.shapes(),
+        colors = if (destructive) {
+            ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError
+            )
+        } else {
+            ButtonDefaults.buttonColors()
+        },
+        modifier = modifier.weight(1f).heightIn(min = 48.dp)
     ) {
-        Icon(
-            imageVector = Icons.Default.Close,
-            contentDescription = stringResource(R.string.button_cancel),
-            tint = MaterialTheme.colorScheme.onErrorContainer
-        )
+        Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * The cancelling button of a dialog: outlined and neutral, because cancelling loses nothing. [destructive] (red
+ * text) only when this side throws data away, like Discard on the Review page.
+ */
+@Composable
+fun RowScope.DialogCancelButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = stringResource(R.string.button_cancel),
+    icon: ImageVector = Icons.Default.Close,
+    enabled: Boolean = true,
+    destructive: Boolean = false
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shapes = ButtonDefaults.shapes(),
+        colors = if (destructive) {
+            ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+        } else {
+            ButtonDefaults.outlinedButtonColors()
+        },
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.weight(1f).heightIn(min = 48.dp)
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -474,7 +517,9 @@ fun ConfirmationBottomSheet(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     icon: ImageVector? = null,
-    iconTint: Color = LocalContentColor.current
+    iconTint: Color = LocalContentColor.current,
+    confirmLabel: String = stringResource(R.string.button_ok),
+    destructive: Boolean = false
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -515,14 +560,12 @@ fun ConfirmationBottomSheet(
                 style = MaterialTheme.typography.bodyLarge
             )
             Spacer(modifier = Modifier.height(32.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DialogDeclineButton(onClick = onDismiss)
-                Spacer(modifier = Modifier.width(12.dp))
-                DialogAcceptButton(
+            DialogButtonRow {
+                DialogCancelButton(onClick = onDismiss)
+                DialogConfirmButton(
+                    label = confirmLabel,
+                    icon = if (destructive) Icons.Default.Delete else Icons.Default.Check,
+                    destructive = destructive,
                     onClick = {
                         scope.launch { sheetState.hide() }.invokeOnCompletion {
                             if (!sheetState.isVisible) onConfirm()

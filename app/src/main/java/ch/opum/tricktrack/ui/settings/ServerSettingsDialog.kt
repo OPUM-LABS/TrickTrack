@@ -48,8 +48,9 @@ import ch.opum.tricktrack.R
 import ch.opum.tricktrack.data.AppPreferences
 import ch.opum.tricktrack.data.ServerValidator
 import ch.opum.tricktrack.ui.ClearableTextField
-import ch.opum.tricktrack.ui.DialogAcceptButton
-import ch.opum.tricktrack.ui.DialogDeclineButton
+import ch.opum.tricktrack.ui.DialogConfirmButton
+import ch.opum.tricktrack.ui.DialogCancelButton
+import ch.opum.tricktrack.ui.DialogButtonRow
 import ch.opum.tricktrack.ui.DialogResetButton
 import ch.opum.tricktrack.ui.clearFocusOnTap
 import kotlinx.coroutines.launch
@@ -175,11 +176,7 @@ fun ServerSettingsDialog(
             Spacer(modifier = Modifier.height(32.dp))
 
             // Footer Actions
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            DialogButtonRow {
                 DialogResetButton(
                     onClick = {
                         osrmUrlInput = AppPreferences.DEFAULT_OSRM_URL
@@ -192,9 +189,8 @@ fun ServerSettingsDialog(
                         photonTestColor = Color.Unspecified
                     }
                 )
-                Spacer(modifier = Modifier.weight(1f))
-                DialogDeclineButton(onClick = onDismiss)
-                DialogAcceptButton(
+                DialogCancelButton(onClick = onDismiss)
+                DialogConfirmButton(
                     onClick = {
                         coroutineScope.launch {
                             appPreferences.setServerUrls(osrmUrlInput, photonUrlInput)

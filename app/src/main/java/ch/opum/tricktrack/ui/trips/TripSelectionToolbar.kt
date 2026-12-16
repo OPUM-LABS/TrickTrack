@@ -101,6 +101,8 @@ fun TripSelectionToolbar(
                 selectedTripIds.size
             ),
             icon = Icons.Default.Delete,
+            confirmLabel = stringResource(R.string.action_delete),
+            destructive = true,
             onConfirm = {
                 listViewModel.deleteSelectedTrips()
                 showDeleteConfirmationDialog = false

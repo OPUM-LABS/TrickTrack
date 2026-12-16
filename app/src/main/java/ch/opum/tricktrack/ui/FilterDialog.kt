@@ -1,6 +1,9 @@
 package ch.opum.tricktrack.ui
 
 import androidx.compose.runtime.saveable.rememberSaveable
+import ch.opum.tricktrack.ui.DialogConfirmButton
+import ch.opum.tricktrack.ui.DialogCancelButton
+import ch.opum.tricktrack.ui.DialogButtonRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -264,11 +267,7 @@ fun FilterDialog(
             }
             Spacer(modifier = Modifier.height(32.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            DialogButtonRow {
                 DialogResetButton(onClick = {
                     keyword = ""
                     selectedType = null
@@ -276,12 +275,10 @@ fun FilterDialog(
                     endDate = null
                     selectedVehicleIds = emptySet()
                 })
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    DialogDeclineButton(onClick = onDismiss)
-                    DialogAcceptButton(onClick = {
+                DialogCancelButton(onClick = onDismiss)
+                DialogConfirmButton(
+                    label = stringResource(R.string.button_apply),
+                    onClick = {
                         val newState = FilterState(
                             keyword = keyword,
                             type = selectedType ?: TripType.ALL,
@@ -295,7 +292,6 @@ fun FilterDialog(
                             }
                         }
                     })
-                }
             }
         }
     }

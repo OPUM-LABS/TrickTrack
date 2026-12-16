@@ -1,6 +1,8 @@
 package ch.opum.tricktrack.ui.onboarding
 
 import androidx.compose.material3.MaterialTheme
+import ch.opum.tricktrack.ui.DialogConfirmButton
+import ch.opum.tricktrack.ui.DialogButtonRow
 import ch.opum.tricktrack.ui.theme.LocalSuccessColors
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,7 +34,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import kotlinx.coroutines.launch
 import ch.opum.tricktrack.data.DistanceUnit
-import ch.opum.tricktrack.ui.DialogAcceptButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -975,8 +976,9 @@ fun TrackingPreferenceStep(
                     }
                 }
                 Spacer(modifier = Modifier.height(24.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    DialogAcceptButton(
+                DialogButtonRow {
+                    DialogConfirmButton(
+                        label = stringResource(R.string.button_done),
                         onClick = {
                             scope.launch { sheetState.hide() }.invokeOnCompletion {
                                 if (!sheetState.isVisible) showDeviceDialog = false

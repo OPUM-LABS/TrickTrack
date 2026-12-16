@@ -43,8 +43,9 @@ import ch.opum.tricktrack.ui.TripType
 import ch.opum.tricktrack.data.DistanceUnit
 import ch.opum.tricktrack.data.Trip
 import ch.opum.tricktrack.data.VehicleEntity
-import ch.opum.tricktrack.ui.DialogAcceptButton
-import ch.opum.tricktrack.ui.DialogDeclineButton
+import ch.opum.tricktrack.ui.DialogConfirmButton
+import ch.opum.tricktrack.ui.DialogCancelButton
+import ch.opum.tricktrack.ui.DialogButtonRow
 import ch.opum.tricktrack.ui.LicensePlateBadge
 import ch.opum.tricktrack.util.DistanceFormatter
 import kotlinx.coroutines.launch
@@ -262,14 +263,10 @@ fun MergeTripsDialog(
             Spacer(modifier = Modifier.height(28.dp))
 
             // Action Buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DialogDeclineButton(onClick = onDismiss)
-                Spacer(modifier = Modifier.width(12.dp))
-                DialogAcceptButton(
+            DialogButtonRow {
+                DialogCancelButton(onClick = onDismiss)
+                DialogConfirmButton(
+                    label = stringResource(R.string.button_merge),
                     onClick = {
                         scope.launch { sheetState.hide() }.invokeOnCompletion {
                             if (!sheetState.isVisible) {

@@ -549,4 +549,7 @@
     </plurals>
     <string name="settings_help_open_section">Ouvrez une section pour voir les notes d\'aide</string>
     <string name="about_font_attribution">Police manuscrite : Caveat (SIL Open Font License)</string>
+    <string name="button_apply">Appliquer</string>
+    <string name="button_merge">Fusionner</string>
+    <string name="button_add">Ajouter</string>
 </resources>

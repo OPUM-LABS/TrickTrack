@@ -93,8 +93,9 @@ import ch.opum.tricktrack.data.CarBrandHelper
 import ch.opum.tricktrack.data.Trip
 import ch.opum.tricktrack.ui.CalculationError
 import ch.opum.tricktrack.ui.ClearableTextField
-import ch.opum.tricktrack.ui.DialogAcceptButton
-import ch.opum.tricktrack.ui.DialogDeclineButton
+import ch.opum.tricktrack.ui.DialogConfirmButton
+import ch.opum.tricktrack.ui.DialogCancelButton
+import ch.opum.tricktrack.ui.DialogButtonRow
 import ch.opum.tricktrack.ui.ThousandsSeparatorTransformation
 import ch.opum.tricktrack.ui.TimePickerDialog
 import ch.opum.tricktrack.ui.TripEditViewModel
@@ -1124,14 +1125,9 @@ fun EditTripDialog(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DialogDeclineButton(onClick = onDismiss)
-                Spacer(modifier = Modifier.width(12.dp))
-                DialogAcceptButton(
+            DialogButtonRow {
+                DialogCancelButton(onClick = onDismiss)
+                DialogConfirmButton(
                     enabled = !isOdoError,
                     onClick = {
                         if (selectedEndDate.value.before(selectedStartDate.value)) {
@@ -1140,7 +1136,7 @@ fun EditTripDialog(
                                 endTimeBeforeStartTimeToast,
                                 Toast.LENGTH_SHORT
                             ).show()
-                            return@DialogAcceptButton
+                            return@DialogConfirmButton
                         }
                         val updatedDistance = if (isOdometerModeEnabled) {
                             if (effectiveStartOdoKm == null || endOdoKm == null || selectedVehicle == null || isEndOdoBelowStart || isStartOdoBelowPrevious) {

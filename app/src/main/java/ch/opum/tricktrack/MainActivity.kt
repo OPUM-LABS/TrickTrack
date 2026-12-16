@@ -505,6 +505,8 @@ fun MainScreen(
                                         title = stringResource(R.string.delete_filtered_trips_title),
                                         message = pluralStringResource(R.plurals.delete_filtered_trips_confirmation, filteredTripsCount, filteredTripsCount),
                                         icon = Icons.Default.Delete,
+                                        confirmLabel = stringResource(R.string.action_delete),
+                                        destructive = true,
                                         onConfirm = {
                                             listViewModel.deleteFilteredTrips()
                                             showDeleteConfirmationDialog = false
@@ -569,6 +571,7 @@ fun MainScreen(
                                             title = stringResource(R.string.accept_all_trips_title),
                                             message = pluralStringResource(R.plurals.accept_all_trips_confirmation, totalReviewTripsCount, totalReviewTripsCount),
                                             icon = Icons.Default.DoneAll,
+                                            confirmLabel = stringResource(R.string.action_accept_all_trips),
                                             onConfirm = {
                                                 reviewViewModel.approveAllReviewTrips()
                                                 showAcceptAllConfirmation = false
