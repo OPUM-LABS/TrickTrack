@@ -529,4 +529,8 @@
     <string name="channel_monitoring_description">Wird angezeigt, während die automatische Aufzeichnung auf den Fahrtbeginn wartet.</string>
     <string name="channel_still_driving_name">Fahren Sie noch?</string>
     <string name="channel_still_driving_description">Fragt nach, ob Sie noch fahren, wenn das GPS-Signal verloren geht.</string>
+    <plurals name="notification_summary_title">
+        <item quantity="one">%d Fahrt zur Überprüfung bereit</item>
+        <item quantity="other">%d Fahrten zur Überprüfung bereit</item>
+    </plurals>
 </resources>

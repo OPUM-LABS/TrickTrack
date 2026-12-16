@@ -6,7 +6,9 @@ import org.junit.Test
 
 class NotificationIdsTest {
 
-    private val fixed = listOf(NotificationIds.TRACKING, NotificationIds.STILL_DRIVING, NotificationIds.BACKUP)
+    private val fixed = listOf(
+        NotificationIds.TRACKING, NotificationIds.STILL_DRIVING, NotificationIds.TRIP_REVIEW_SUMMARY, NotificationIds.BACKUP
+    )
 
     @Test
     fun tripReviewIdsNeverHitTheFixedOnes() {

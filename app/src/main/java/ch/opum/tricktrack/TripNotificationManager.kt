@@ -1,6 +1,7 @@
 package ch.opum.tricktrack
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -24,6 +25,7 @@ object NotificationIds {
     const val TRACKING = 1
     const val STILL_DRIVING = 2
     const val BACKUP = 1001
+    const val TRIP_REVIEW_SUMMARY = 3
 
     /** Trip review notifications get their own range: the trip's id alone would hit the ones above. */
     private const val TRIP_REVIEW_BASE = 1_000_000_000L
@@ -34,6 +36,7 @@ object NotificationIds {
 object TripNotificationManager {
 
     private const val CHANNEL_ID = "trip_review_channel"
+    private const val REVIEW_GROUP = "ch.opum.tricktrack.TRIP_REVIEW"
     private const val UNDO_TIMEOUT_MS = 30_000L
 
     /** Creates the channel for trip review notifications. Called whenever the service starts (names follow the language). */
@@ -103,6 +106,8 @@ object TripNotificationManager {
             .setContentIntent(openReviewIntent(context))
             .setAutoCancel(true)
             .setSilent(silent)
+            .setGroup(REVIEW_GROUP)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             // Same order as the Review page: Decline left, Accept right.
             .addAction(declineAction)
             .addAction(acceptAction)
@@ -114,6 +119,7 @@ object TripNotificationManager {
         } catch (_: SecurityException) {
             // The permission was revoked between the check and the call.
         }
+        updateReviewSummary(context, added = notificationId to contentText)
     }
 
     /** After Decline: the trip is deleted; this replaces its notification with "Trip deleted" and Undo for a while. */
@@ -136,12 +142,66 @@ object TripNotificationManager {
         } catch (_: SecurityException) {
             // The permission was revoked between the check and the call.
         }
+        // The "Trip deleted" notice is not in the group: it no longer counts as a trip waiting.
+        updateReviewSummary(context, removedId = NotificationIds.tripReview(trip.id))
     }
 
     /** Removes the review notification of trip [tripId]. */
     fun cancelTripNotification(context: Context, tripId: Long) {
         AppLogger.log("TripNotificationManager", "Cancelling review notification for trip ID: $tripId")
-        NotificationManagerCompat.from(context).cancel(NotificationIds.tripReview(tripId))
+        val notificationId = NotificationIds.tripReview(tripId)
+        NotificationManagerCompat.from(context).cancel(notificationId)
+        updateReviewSummary(context, removedId = notificationId)
+    }
+
+    /**
+     * With two or more trips waiting, their notifications are grouped under one summary ("3 trips ready for
+     * review"). The summary is removed only when no trip is left: cancelling it also cancels the trips still in the
+     * group. With one trip left, the system shows that trip alone. [added] and [removedId] are the change just made:
+     * the system may not list it yet.
+     */
+    private fun updateReviewSummary(context: Context, added: Pair<Int, CharSequence>? = null, removedId: Int? = null) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val waiting = LinkedHashMap<Int, CharSequence>()
+        var summaryShown = false
+        for (shown in manager.activeNotifications) {
+            val n = shown.notification
+            if (n.group != REVIEW_GROUP) continue
+            if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) {
+                summaryShown = true
+                continue
+            }
+            waiting[shown.id] = n.extras.getCharSequence(NotificationCompat.EXTRA_TEXT) ?: ""
+        }
+        removedId?.let { waiting.remove(it) }
+        added?.let { (id, text) -> waiting[id] = text }
+
+        if (waiting.isEmpty()) {
+            if (summaryShown) manager.cancel(NotificationIds.TRIP_REVIEW_SUMMARY)
+            return
+        }
+        if ((waiting.size < 2 && !summaryShown) || !canNotify(context)) return
+        val title = context.resources.getQuantityString(R.plurals.notification_summary_title, waiting.size, waiting.size)
+        val style = NotificationCompat.InboxStyle().setBigContentTitle(title)
+        waiting.values.take(5).forEach { style.addLine(it) }
+        val summary = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.tricktrack_outline)
+            .setContentTitle(title)
+            .setContentText(waiting.values.first())
+            .setStyle(style)
+            .setNumber(waiting.size)
+            // No auto-cancel: removing the summary would remove every trip's notification with it.
+            .setContentIntent(openReviewIntent(context))
+            .setGroup(REVIEW_GROUP)
+            .setGroupSummary(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .setSilent(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(NotificationIds.TRIP_REVIEW_SUMMARY, summary)
+        } catch (_: SecurityException) {
+            // The permission was revoked between the check and the call.
+        }
     }
 }
 

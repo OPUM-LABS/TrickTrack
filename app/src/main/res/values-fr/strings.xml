@@ -542,4 +542,9 @@
     <string name="channel_monitoring_description">Affichée pendant que le suivi automatique attend le début d\'un trajet.</string>
     <string name="channel_still_driving_name">Vous conduisez toujours ?</string>
     <string name="channel_still_driving_description">Demande si vous conduisez toujours lorsque le signal GPS est perdu.</string>
+    <plurals name="notification_summary_title">
+        <item quantity="one">%d trajet prêt pour révision</item>
+        <item quantity="many">%d trajets prêts pour révision</item>
+        <item quantity="other">%d trajets prêts pour révision</item>
+    </plurals>
 </resources>

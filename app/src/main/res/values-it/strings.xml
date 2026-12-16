@@ -542,4 +542,9 @@
     <string name="channel_monitoring_description">Mostrata mentre il rilevamento automatico attende l\'inizio di un viaggio.</string>
     <string name="channel_still_driving_name">Stai ancora guidando?</string>
     <string name="channel_still_driving_description">Chiede se stai ancora guidando quando il segnale GPS si perde.</string>
+    <plurals name="notification_summary_title">
+        <item quantity="one">%d viaggio pronto per la revisione</item>
+        <item quantity="many">%d viaggi pronti per la revisione</item>
+        <item quantity="other">%d viaggi pronti per la revisione</item>
+    </plurals>
 </resources>

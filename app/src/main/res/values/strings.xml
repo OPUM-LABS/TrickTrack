@@ -307,7 +307,7 @@
     <!-- Notifications -->
     <string name="notification_channel_name">Trip Review Updates</string>
     <string name="notification_channel_description">Notifications for trips that are ready for review.</string>
-    <string name="notification_title">Track ready for review</string>
+    <string name="notification_title">Trip ready for review</string>
     <string name="notification_content_text">%1$s ➔ %2$s (%3$s)</string>
 
     <!-- Offline Failsafe -->
@@ -531,4 +531,8 @@
     <string name="channel_monitoring_description">Shown while automatic tracking waits for you to start driving.</string>
     <string name="channel_still_driving_name">Still driving?</string>
     <string name="channel_still_driving_description">Asks whether you are still driving when the GPS signal is lost.</string>
+    <plurals name="notification_summary_title">
+        <item quantity="one">%d trip ready for review</item>
+        <item quantity="other">%d trips ready for review</item>
+    </plurals>
 </resources>
