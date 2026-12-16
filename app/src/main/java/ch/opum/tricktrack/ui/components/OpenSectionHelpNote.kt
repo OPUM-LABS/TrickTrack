@@ -19,6 +19,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ch.opum.tricktrack.R
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Shown on the settings page while inline help is on but every group is closed: the help notes sit inside the
@@ -48,19 +51,26 @@ fun OpenSectionHelpNote(modifier: Modifier = Modifier) {
             val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             val tipX = w * 0.55f
             val tipY = h - 1.dp.toPx()
+            // Last control point: the curve arrives at the tip coming from here.
+            val c2x = w * 1.0f
+            val c2y = h * 0.45f
             drawPath(
                 Path().apply {
                     moveTo(2.dp.toPx(), h * 0.35f)
-                    cubicTo(w * 0.7f, h * 0.05f, w * 1.0f, h * 0.45f, tipX, tipY)
+                    cubicTo(w * 0.7f, h * 0.05f, c2x, c2y, tipX, tipY)
                 },
                 color = ink,
                 style = stroke
             )
+            // Arrowhead along the curve's end direction: two strokes, 30° either side of the way back.
+            val backAngle = atan2(c2y - tipY, c2x - tipX)
+            val spread = Math.toRadians(30.0).toFloat()
+            val barb = 7.dp.toPx()
             drawPath(
                 Path().apply {
-                    moveTo(tipX - 6.dp.toPx(), tipY - 4.dp.toPx())
+                    moveTo(tipX + barb * cos(backAngle + spread), tipY + barb * sin(backAngle + spread))
                     lineTo(tipX, tipY)
-                    lineTo(tipX + 2.dp.toPx(), tipY - 7.dp.toPx())
+                    lineTo(tipX + barb * cos(backAngle - spread), tipY + barb * sin(backAngle - spread))
                 },
                 color = ink,
                 style = stroke
