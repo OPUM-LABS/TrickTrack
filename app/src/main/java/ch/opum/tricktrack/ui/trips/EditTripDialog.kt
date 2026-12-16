@@ -100,6 +100,7 @@ import ch.opum.tricktrack.ui.TripEditViewModel
 import ch.opum.tricktrack.ui.clearFocusOnTap
 import ch.opum.tricktrack.ui.place.FavouritesViewModel
 import ch.opum.tricktrack.util.DistanceFormatter
+import ch.opum.tricktrack.util.OdometerInput
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -188,42 +189,53 @@ fun EditTripDialog(
         )
     }
 
+    // Each odometer field keeps the exact reading (km) it was filled with: while its text is unchanged, that value
+    // is used, so opening and saving a trip never rounds its readings (see OdometerInput).
+    var startOdometerExactKm by remember(trip, distanceUnit, selectedVehicle) {
+        mutableStateOf(trip?.startOdometer ?: initialStartOdoKm)
+    }
     var startOdometerText by remember(trip, distanceUnit, selectedVehicle) {
-        mutableStateOf(
-            value = (trip?.startOdometer ?: initialStartOdoKm)?.let {
-                val converted = DistanceFormatter.convert(it, distanceUnit)
-                "%.0f".format(converted)
-            } ?: ""
-        )
+        mutableStateOf(startOdometerExactKm?.let { OdometerInput.format(it, distanceUnit) } ?: "")
     }
 
-    var odometerText by remember(trip, distanceUnit, selectedVehicle) {
+    var odometerExactKm by remember(trip, distanceUnit, selectedVehicle) {
         mutableStateOf(
-            value = trip?.endOdometer?.let {
-                val converted = DistanceFormatter.convert(it, distanceUnit)
-                "%.0f".format(converted) // Odometer usually doesn't show decimals in input
-            } ?: run {
+            trip?.endOdometer ?: run {
                 val dist = trip?.gpsDistance ?: trip?.distance ?: 0.0
-                if (trip != null && dist > 0 && initialStartOdoKm != null) {
-                    val endKm = initialStartOdoKm + dist
-                    val converted = DistanceFormatter.convert(endKm, distanceUnit)
-                    "%.0f".format(converted)
-                } else ""
+                if (trip != null && dist > 0 && initialStartOdoKm != null) initialStartOdoKm + dist else null
             }
         )
     }
+    var odometerText by remember(trip, distanceUnit, selectedVehicle) {
+        mutableStateOf(odometerExactKm?.let { OdometerInput.format(it, distanceUnit) } ?: "")
+    }
 
-    val defaultChainStartKm = minAllowedStartOdoKm ?: selectedVehicle?.currentOdometer ?: 0.0
-    val defaultChainStartConverted = DistanceFormatter.convert(defaultChainStartKm, distanceUnit)
-    val defaultChainStartFormatted = "%.0f".format(defaultChainStartConverted)
+    // Where the trip starts by the chain alone (previous trip's end, or the vehicle's reading), ignoring its own start.
+    val defaultChainStartKm = remember(trip, selectedVehicle, selectedStartDate.value.timeInMillis) {
+        editViewModel.getChainStartOdometer(
+            trip = trip,
+            vehicleId = selectedVehicle?.id,
+            tripDate = selectedStartDate.value.time
+        )
+    } ?: 0.0
+    val defaultChainStartFormatted = OdometerInput.format(defaultChainStartKm, distanceUnit)
 
-    val startOdometerValue = startOdometerText.toDoubleOrNull()
-    val endOdometerValue = odometerText.toDoubleOrNull()
+    /** Puts [km] into the start field, remembering the exact value. */
+    fun setStartOdometer(km: Double) {
+        startOdometerExactKm = km
+        startOdometerText = OdometerInput.format(km, distanceUnit)
+    }
 
-    val enteredStartOdoKm = startOdometerValue?.let { DistanceFormatter.toKm(it, distanceUnit) }
+    /** Puts [km] into the end field, remembering the exact value. */
+    fun setEndOdometer(km: Double) {
+        odometerExactKm = km
+        odometerText = OdometerInput.format(km, distanceUnit)
+    }
+
+    val enteredStartOdoKm = OdometerInput.resolve(startOdometerText, startOdometerExactKm, distanceUnit)
     val effectiveStartOdoKm = enteredStartOdoKm ?: if (startOdometerText.isBlank()) defaultChainStartKm else null
 
-    val endOdoKm = endOdometerValue?.let { DistanceFormatter.toKm(it, distanceUnit) }
+    val endOdoKm = OdometerInput.resolve(odometerText, odometerExactKm, distanceUnit)
 
     val isStartOdoBelowPrevious = minAllowedStartOdoKm != null && effectiveStartOdoKm != null && (effectiveStartOdoKm < minAllowedStartOdoKm - 0.001)
     val isEndOdoBelowStart = effectiveStartOdoKm != null && endOdoKm != null && (endOdoKm < effectiveStartOdoKm - 0.001)
@@ -699,7 +711,7 @@ fun EditTripDialog(
                 TextField(
                     value = startOdometerText,
                     onValueChange = { newValue ->
-                        if ((newValue.length <= 8) && newValue.all { char -> char.isDigit() }) {
+                        if (OdometerInput.isValidInput(newValue)) {
                             startOdometerText = newValue
                             isError = false
                         }
@@ -720,7 +732,7 @@ fun EditTripDialog(
                         .fillMaxWidth()
                         .onFocusChanged { focusState ->
                             if (!focusState.isFocused && startOdometerText.isBlank()) {
-                                startOdometerText = defaultChainStartFormatted
+                                setStartOdometer(defaultChainStartKm)
                                 val currentDistKm = if (trip != null) {
                                     if (trip.startOdometer != null && trip.endOdometer != null) {
                                         trip.endOdometer - trip.startOdometer
@@ -729,9 +741,7 @@ fun EditTripDialog(
                                     }
                                 } else null
                                 if (currentDistKm != null && currentDistKm > 0) {
-                                    val newEndKm = defaultChainStartKm + currentDistKm
-                                    val convertedEnd = DistanceFormatter.convert(newEndKm, distanceUnit)
-                                    odometerText = "%.0f".format(convertedEnd)
+                                    setEndOdometer(defaultChainStartKm + currentDistKm)
                                 }
                             }
                         },
@@ -743,15 +753,15 @@ fun EditTripDialog(
                         focusedIndicatorColor = Color.Transparent,
                         disabledIndicatorColor = Color.Transparent
                     ),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     visualTransformation = ThousandsSeparatorTransformation(),
                     suffix = { Text(DistanceFormatter.getUnitSuffix(distanceUnit)) },
                     trailingIcon = {
                         if (startOdometerText.isNotEmpty()) {
                             IconButton(onClick = {
                                 if (startOdometerText != defaultChainStartFormatted) {
-                                    val oldStartKm = startOdometerValue?.let { DistanceFormatter.toKm(it, distanceUnit) }
-                                    startOdometerText = defaultChainStartFormatted
+                                    val oldStartKm = enteredStartOdoKm
+                                    setStartOdometer(defaultChainStartKm)
                                     val currentDistKm = if (trip != null) {
                                         if (trip.startOdometer != null && trip.endOdometer != null) {
                                             trip.endOdometer - trip.startOdometer
@@ -762,9 +772,7 @@ fun EditTripDialog(
                                         endOdoKm - oldStartKm
                                     } else null
                                     if (currentDistKm != null && currentDistKm > 0) {
-                                        val newEndKm = defaultChainStartKm + currentDistKm
-                                        val convertedEnd = DistanceFormatter.convert(newEndKm, distanceUnit)
-                                        odometerText = "%.0f".format(convertedEnd)
+                                        setEndOdometer(defaultChainStartKm + currentDistKm)
                                     }
                                 } else {
                                     startOdometerText = ""
@@ -782,7 +790,7 @@ fun EditTripDialog(
                 TextField(
                     value = odometerText,
                     onValueChange = { newValue ->
-                        if ((newValue.length <= 8) && newValue.all { char -> char.isDigit() }) {
+                        if (OdometerInput.isValidInput(newValue)) {
                             odometerText = newValue
                             isError = false
                         }
@@ -806,7 +814,7 @@ fun EditTripDialog(
                         focusedIndicatorColor = Color.Transparent,
                         disabledIndicatorColor = Color.Transparent
                     ),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     visualTransformation = ThousandsSeparatorTransformation(),
                     suffix = { Text(DistanceFormatter.getUnitSuffix(distanceUnit)) },
                     trailingIcon = {

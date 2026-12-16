@@ -20,6 +20,9 @@ import java.util.Date
  * the tracking schedule. Kept free of Android classes so unit tests can call them directly.
  */
 object TripRules {
+    /** Readings closer than this count as the same (the chain tolerance used by TripDao). */
+    const val CHAIN_TOLERANCE_KM = 0.05
+
 
     const val TYPE_BUSINESS = "Business"
     const val TYPE_PERSONAL = "Personal"
@@ -84,9 +87,25 @@ object TripRules {
             .firstOrNull()
     }
 
+    /** The confirmed trip of the same vehicle right after [tripDate] (the counterpart of [previousConfirmedTrip]). */
+    fun nextConfirmedTrip(allConfirmed: List<Trip>, trip: Trip?, vehicleId: Int?, tripDate: Date): Trip? {
+        if (vehicleId == null) return null
+        val currentTripId = trip?.id ?: 0L
+        return allConfirmed
+            .asSequence()
+            .filter {
+                it.vehicleId == vehicleId &&
+                    it.id != currentTripId &&
+                    (it.date.time > tripDate.time ||
+                        (it.date.time == tripDate.time && currentTripId != 0L && it.id > currentTripId))
+            }
+            .sortedWith(compareBy<Trip> { it.date.time }.thenBy { it.id })
+            .firstOrNull()
+    }
+
     /**
-     * The odometer reading a trip starts at: its own recorded start, else the end of the previous trip of the same
-     * vehicle (chain of trust), else the vehicle's current reading.
+     * The odometer reading a trip starts at: its own recorded start, else where the chain puts it
+     * ([chainStartOdometer]).
      */
     fun startOdometerForTrip(
         allConfirmed: List<Trip>,
@@ -102,8 +121,68 @@ object TripRules {
                 return (trip.endOdometer - trip.distance).coerceAtLeast(0.0)
             }
         }
-        previousConfirmedTrip(allConfirmed, trip, vehicleId, tripDate)?.endOdometer?.let { return it }
-        return vehicles.find { it.id == vehicleId }?.currentOdometer ?: 0.0
+        return chainStartOdometer(allConfirmed, vehicles, trip, vehicleId, tripDate)
+    }
+
+    /**
+     * Where a trip of [vehicleId] at [tripDate] starts by the chain alone, ignoring its own readings: the end of the
+     * previous trip of that vehicle, or the vehicle's current reading when there is none.
+     *
+     * A trip that joins the vehicle (new, from Review, or moved from another vehicle) and becomes its newest trip
+     * starts at least at the vehicle's current reading: the user may have set that higher, for example after driving
+     * without odometer mode. For a trip already saved on the vehicle, its own end is that reading, so it doesn't count.
+     */
+    fun chainStartOdometer(
+        allConfirmed: List<Trip>,
+        vehicles: List<VehicleEntity>,
+        trip: Trip?,
+        vehicleId: Int?,
+        tripDate: Date
+    ): Double? {
+        if (vehicleId == null) return null
+        val vehicleReading = vehicles.find { it.id == vehicleId }?.currentOdometer
+        val previous = previousConfirmedTrip(allConfirmed, trip, vehicleId, tripDate)
+        val previousEnd = previous?.endOdometer ?: return vehicleReading ?: 0.0
+        val joinsVehicle = trip == null || !trip.isConfirmed || trip.vehicleId != vehicleId
+        val isNewest = nextConfirmedTrip(allConfirmed, trip, vehicleId, tripDate) == null
+        return if (joinsVehicle && isNewest && vehicleReading != null) maxOf(previousEnd, vehicleReading) else previousEnd
+    }
+
+    /**
+     * The vehicle's reading after a save changed its trips: the newest trip's end ([chainEndAfter]). A reading the
+     * user set above the chain ([vehicleReading] above [chainEndBefore], for example when turning on odometer mode)
+     * is kept, unless the trips now reach past it.
+     */
+    fun vehicleOdometerAfterChange(vehicleReading: Double, chainEndBefore: Double?, chainEndAfter: Double): Double {
+        val setAboveChain = chainEndBefore != null && vehicleReading > chainEndBefore + CHAIN_TOLERANCE_KM
+        return if (setAboveChain && vehicleReading > chainEndAfter) vehicleReading else chainEndAfter
+    }
+
+    /**
+     * In odometer mode a review trip can only be approved on its own once no older review trip of the same vehicle
+     * waits: its start is the previous trip's end, which isn't known before that one is approved.
+     */
+    fun hasOlderPendingTrip(unconfirmed: List<Trip>, trip: Trip, vehicleId: Int?): Boolean {
+        if (vehicleId == null) return false
+        return unconfirmed.any {
+            it.id != trip.id && it.vehicleId == vehicleId &&
+                (it.date.time < trip.date.time || (it.date.time == trip.date.time && it.id < trip.id))
+        }
+    }
+
+    /**
+     * A trip with odometer readings moved to [newVehicleId] (bulk edit): it keeps its odometer distance but starts
+     * where the new vehicle's chain puts it. [trip] is the trip as it was, with its old vehicle; [allConfirmed] may
+     * already list it under the new vehicle. Null when there is nothing to re-chain.
+     */
+    fun rechainToVehicle(trip: Trip, newVehicleId: Int?, allConfirmed: List<Trip>, vehicles: List<VehicleEntity>): Trip? {
+        val start = trip.startOdometer
+        val end = trip.endOdometer
+        if (newVehicleId == null || newVehicleId == trip.vehicleId || start == null || end == null) return null
+        val distance = (end - start).coerceAtLeast(0.0)
+        val newStart = chainStartOdometer(allConfirmed, vehicles, trip, newVehicleId, trip.date) ?: return null
+        val newEnd = kotlin.math.round((newStart + distance) * 10000.0) / 10000.0
+        return trip.copy(vehicleId = newVehicleId, startOdometer = newStart, endOdometer = newEnd, distance = newEnd - newStart)
     }
 
     /**
@@ -197,10 +276,10 @@ object TripRules {
     }
 
     /**
-     * A trip approved in Review. With an [endOdometer] and the vehicle's current reading, the distance comes from
-     * the odometer.
+     * A trip approved in Review. With an [endOdometer] and the [startOdometer] the chain gives
+     * ([chainStartOdometer]), the distance comes from the odometer.
      */
-    fun approve(trip: Trip, finalType: TripType, description: String?, endOdometer: Double?, vehicleOdometer: Double?): Trip {
+    fun approve(trip: Trip, finalType: TripType, description: String?, endOdometer: Double?, startOdometer: Double?): Trip {
         val typeString = when (finalType) {
             TripType.BUSINESS -> TYPE_BUSINESS
             TripType.PERSONAL -> TYPE_PERSONAL
@@ -212,27 +291,27 @@ object TripRules {
             description = description,
             gpsDistance = trip.gpsDistance ?: trip.distance
         )
-        if (endOdometer == null || vehicleOdometer == null) return approved
+        if (endOdometer == null || startOdometer == null) return approved
         return approved.copy(
-            distance = (endOdometer - vehicleOdometer).coerceAtLeast(0.0),
-            startOdometer = vehicleOdometer,
+            distance = (endOdometer - startOdometer).coerceAtLeast(0.0),
+            startOdometer = startOdometer,
             endOdometer = endOdometer
         )
     }
 
     /**
      * A trip approved with "Accept all": a missing type becomes the default type; in odometer mode the trip starts
-     * at the vehicle's current reading ([vehicleOdometer]) and adds its recorded distance.
+     * where the chain puts it ([startOdometer], see [chainStartOdometer]) and adds its recorded distance.
      */
-    fun approveWithDefaults(trip: Trip, defaultIsBusiness: Boolean, isOdometerMode: Boolean, vehicleOdometer: Double?): Trip {
+    fun approveWithDefaults(trip: Trip, defaultIsBusiness: Boolean, isOdometerMode: Boolean, startOdometer: Double?): Trip {
         val approved = trip.copy(
             type = trip.type.ifBlank { if (defaultIsBusiness) TYPE_BUSINESS else TYPE_PERSONAL },
             isConfirmed = true,
             gpsDistance = trip.gpsDistance ?: trip.distance
         )
-        if (!isOdometerMode || vehicleOdometer == null) return approved
+        if (!isOdometerMode || startOdometer == null) return approved
         val distance = trip.gpsDistance ?: trip.distance
-        return approved.copy(distance = distance, startOdometer = vehicleOdometer, endOdometer = vehicleOdometer + distance)
+        return approved.copy(distance = distance, startOdometer = startOdometer, endOdometer = startOdometer + distance)
     }
 
     /** Which trip type the schedule asks for at [now]. */

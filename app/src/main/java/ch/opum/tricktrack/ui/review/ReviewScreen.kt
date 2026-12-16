@@ -94,7 +94,9 @@ import ch.opum.tricktrack.ui.TripTypeToggle
 import ch.opum.tricktrack.ui.TripType
 import ch.opum.tricktrack.ui.components.FullscreenMapSheet
 import ch.opum.tricktrack.ui.components.TripMapView
+import ch.opum.tricktrack.domain.TripRules
 import ch.opum.tricktrack.util.DistanceFormatter
+import ch.opum.tricktrack.util.OdometerInput
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -109,6 +111,8 @@ fun ReviewScreen(
     val allVehicles by viewModel.allVehicles.collectAsStateWithLifecycle()
     val distanceUnit by viewModel.distanceUnit.collectAsStateWithLifecycle()
     val pendingDiscardedTrips by viewModel.pendingDiscardedTrips.collectAsStateWithLifecycle()
+    val confirmedTrips by viewModel.confirmedTrips.collectAsStateWithLifecycle()
+    val waitingTrips by viewModel.waitingTrips.collectAsStateWithLifecycle()
     val expenseTrackingEnabled by viewModel.expenseTrackingEnabled.collectAsStateWithLifecycle()
     val expenseRatePerKm by viewModel.expenseRatePerKm.collectAsStateWithLifecycle()
     val expenseCurrency by viewModel.expenseCurrency.collectAsStateWithLifecycle()
@@ -236,6 +240,13 @@ fun ReviewScreen(
                                 expenseRatePerKm = expenseRatePerKm,
                                 expenseCurrency = expenseCurrency,
                                 onEditTrip = onEditTrip,
+                                chainStartKm = { vehicleId ->
+                                    val t = tripWithVehicle.trip
+                                    TripRules.chainStartOdometer(confirmedTrips, allVehicles, t, vehicleId, t.date)
+                                },
+                                hasOlderPendingTrip = { vehicleId ->
+                                    TripRules.hasOlderPendingTrip(waitingTrips, tripWithVehicle.trip, vehicleId)
+                                },
                                 onApprove = { finalType, selectedVehicle, endOdometer, description ->
                                     viewModel.approveTrip(
                                         trip = tripWithVehicle.trip.copy(vehicleId = selectedVehicle?.id),
@@ -336,6 +347,8 @@ fun ReviewTripCard(
     onApprove: (TripType, VehicleEntity?, Double?, String?) -> Unit,
     onDiscard: () -> Unit,
     modifier: Modifier = Modifier,
+    chainStartKm: (vehicleId: Int) -> Double? = { null },
+    hasOlderPendingTrip: (vehicleId: Int) -> Boolean = { false },
     onEditTrip: (Trip) -> Unit = {},
     onUpdatePolyline: ((String) -> Unit)? = null,
     onResolvedCoords: ((Double, Double, Double, Double, String?) -> Unit)? = null,
@@ -347,13 +360,8 @@ fun ReviewTripCard(
     var selectedType by remember { mutableStateOf(if (trip.type == "Business") TripType.BUSINESS else TripType.PERSONAL) }
     var selectedVehicle by remember(tripWithVehicle) { mutableStateOf(tripWithVehicle.vehicle) }
     var vehicleExpanded by rememberSaveable { mutableStateOf(value = false) }
-    var odometerText by remember(tripWithVehicle, distanceUnit) { 
-        mutableStateOf(
-            trip.endOdometer?.let {
-                val converted = DistanceFormatter.convert(it, distanceUnit)
-                "%.0f".format(converted)
-            } ?: ""
-        ) 
+    var odometerText by remember(tripWithVehicle, distanceUnit) {
+        mutableStateOf(trip.endOdometer?.let { OdometerInput.format(it, distanceUnit) } ?: "")
     }
     var note by rememberSaveable { mutableStateOf("") }
 
@@ -363,12 +371,15 @@ fun ReviewTripCard(
     } ?: tripWithVehicle.vehicle?.let { v ->
         allVehicles.find { it.id == v.id } ?: v
     }
-    val odometerValue = odometerText.toDoubleOrNull() ?: 0.0
-    val vehicleOdoConverted = activeVehicle?.let { DistanceFormatter.convert(it.currentOdometer, distanceUnit) } ?: 0.0
+    // In odometer mode the trip starts where its vehicle's chain puts it (the previous trip's end, or the vehicle's
+    // reading). An older review trip of the same vehicle must be approved first: until then that start isn't known.
+    val startOdoKm = activeVehicle?.let { chainStartKm(it.id) } ?: activeVehicle?.currentOdometer ?: 0.0
+    val waitsForOlderTrip = isOdometerModeEnabled && activeVehicle != null && hasOlderPendingTrip(activeVehicle.id)
+    val endOdoKmTyped = OdometerInput.resolve(odometerText, trip.endOdometer, distanceUnit)
     val isOdometerError = isOdometerModeEnabled && (
         activeVehicle == null ||
-        odometerText.isBlank() ||
-        (odometerValue < vehicleOdoConverted)
+        endOdoKmTyped == null ||
+        endOdoKmTyped < startOdoKm - 0.001
     )
 
     Card(
@@ -500,14 +511,14 @@ fun ReviewTripCard(
                     OutlinedTextField(
                         value = odometerText,
                         onValueChange = { newValue ->
-                            if ((newValue.length <= 8) && newValue.all { char -> char.isDigit() }) {
+                            if (OdometerInput.isValidInput(newValue)) {
                                 odometerText = newValue
                             }
                         },
                         label = { Text(stringResource(R.string.end_odometer_label)) },
                         modifier = Modifier.width(140.dp),
                         isError = isOdometerError,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         visualTransformation = ThousandsSeparatorTransformation(),
                         suffix = { Text(DistanceFormatter.getUnitSuffix(distanceUnit)) },
                         singleLine = true,
@@ -544,9 +555,7 @@ fun ReviewTripCard(
             }
 
             if (isOdometerModeEnabled && activeVehicle != null) {
-                val endOdoKm = DistanceFormatter.toKm(odometerValue, distanceUnit)
-                val vehicleOdoKm = activeVehicle.currentOdometer
-                val calcDistanceKm = (endOdoKm - vehicleOdoKm).coerceAtLeast(0.0)
+                val calcDistanceKm = ((endOdoKmTyped ?: 0.0) - startOdoKm).coerceAtLeast(0.0)
                 val formattedCalc = DistanceFormatter.format(calcDistanceKm, distanceUnit)
                 val tripCost = calcDistanceKm.toFloat() * expenseRatePerKm
                 Column(
@@ -560,6 +569,13 @@ fun ReviewTripCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isOdometerError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     )
+                    if (waitsForOlderTrip) {
+                        Text(
+                            text = stringResource(R.string.review_approve_older_trip_first),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                     if (expenseTrackingEnabled && !isOdometerError && odometerText.isNotBlank()) {
                         Text(
                             text = String.format(LocalLocale.current.platformLocale, "%.2f %s", tripCost, expenseCurrency),
@@ -784,11 +800,7 @@ fun ReviewTripCard(
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val endOdometerKm = if (isOdometerModeEnabled && activeVehicle != null && odometerText.isNotBlank()) {
-                    DistanceFormatter.toKm(odometerValue, distanceUnit)
-                } else {
-                    null
-                }
+                val endOdometerKm = if (isOdometerModeEnabled && activeVehicle != null) endOdoKmTyped else null
                 OutlinedButton(
                     onClick = onDiscard,
                     shapes = ButtonDefaults.shapes(),
@@ -803,7 +815,7 @@ fun ReviewTripCard(
                 Button(
                     onClick = { onApprove(selectedType, activeVehicle, endOdometerKm, note) },
                     shapes = ButtonDefaults.shapes(),
-                    enabled = !isOdometerError,
+                    enabled = !isOdometerError && !waitsForOlderTrip,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))

@@ -29,7 +29,7 @@ class ViewModelFactory(private val application: Application) : ViewModelProvider
                 app.tripActions, app.pendingAddressResolver
             )
             ExportViewModel::class.java -> ExportViewModel(app, app.userPreferencesRepository, app.favouritesRepository, app.tripExporter)
-            SettingsViewModel::class.java -> SettingsViewModel(app, app.userPreferencesRepository, app.trackingController)
+            SettingsViewModel::class.java -> SettingsViewModel(app, app.userPreferencesRepository, app.trackingController, app.favouritesRepository)
             BackupViewModel::class.java -> BackupViewModel(app, app.repository, app.userPreferencesRepository)
             FavouritesViewModel::class.java -> FavouritesViewModel(
                 app, app.database.savedPlaceDao(), app.database.driverDao(), app.database.companyDao(),

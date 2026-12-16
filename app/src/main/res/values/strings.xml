@@ -516,4 +516,9 @@
         <item quantity="one">%d day active</item>
         <item quantity="other">%d days active</item>
     </plurals>
+    <string name="review_approve_older_trip_first">Approve the older trip of this vehicle first.</string>
+    <string name="odometer_readings_dialog_title">Current odometer readings</string>
+    <string name="odometer_readings_dialog_text">Trips recorded without odometer mode don\'t change a vehicle\'s reading. Enter each vehicle\'s current reading, so the next trip starts at the right value.</string>
+    <string name="odometer_readings_dialog_confirm">Turn on</string>
+    <string name="odometer_readings_dialog_below_stored">Not below %1$s</string>
 </resources>

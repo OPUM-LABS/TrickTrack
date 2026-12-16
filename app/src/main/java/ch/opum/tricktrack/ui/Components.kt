@@ -89,12 +89,17 @@ class ThousandsSeparatorTransformation : VisualTransformation {
 
         val symbols = DecimalFormatSymbols.getInstance(Locale.getDefault())
         val separator = symbols.groupingSeparator
-        
+
+        // Groups the whole part; a typed '.' or ',' is shown as the locale's decimal mark. Only grouping
+        // separators are added, so the offsets below can skip them one for one.
+        val decimalIndex = originalText.indexOfFirst { it == '.' || it == ',' }
+        val wholePart = if (decimalIndex >= 0) originalText.substring(0, decimalIndex) else originalText
         val df = DecimalFormat("#,###", symbols)
-        val formatted = try {
-            df.format(originalText.toLong())
-        } catch (_: Exception) {
-            originalText
+        val groupedWhole = wholePart.toLongOrNull()?.let { df.format(it) } ?: wholePart
+        val formatted = if (decimalIndex >= 0) {
+            groupedWhole + symbols.decimalSeparator + originalText.substring(decimalIndex + 1)
+        } else {
+            groupedWhole
         }
 
         val offsetMapping = object : OffsetMapping {

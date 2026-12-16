@@ -22,19 +22,21 @@ class TripActions(
 
     /** Inserts a new trip (id 0) or updates an existing one, and moves the following odometer readings along. */
     suspend fun saveOrUpdate(trip: Trip) {
-        val finalEndOdo = if (trip.id == 0L) repository.insertTripAndCascade(trip).second
-        else repository.updateTripAndCascade(trip)
-        afterSave(trip, finalEndOdo)
+        cascadeAndSync(trip.vehicleId) {
+            if (trip.id == 0L) repository.insertTripAndCascade(trip).second else repository.updateTripAndCascade(trip)
+        }
+        if (trip.isConfirmed) TripNotificationManager.cancelTripNotification(context, trip.id)
     }
 
     suspend fun update(trip: Trip) {
-        afterSave(trip, repository.updateTripAndCascade(trip))
+        cascadeAndSync(trip.vehicleId) { repository.updateTripAndCascade(trip) }
+        if (trip.isConfirmed) TripNotificationManager.cancelTripNotification(context, trip.id)
     }
 
     suspend fun approve(trip: Trip, finalType: TripType, endOdometer: Double?, description: String?) {
-        val vehicleOdometer = if (endOdometer != null) trip.vehicleId?.let { favouritesRepository.getVehicleById(it) }?.currentOdometer else null
-        val approved = TripRules.approve(trip, finalType, description, endOdometer, vehicleOdometer)
-        syncVehicleOdometer(trip.vehicleId, repository.updateTripAndCascade(approved))
+        val startOdometer = if (endOdometer != null) chainStart(trip) else null
+        val approved = TripRules.approve(trip, finalType, description, endOdometer, startOdometer)
+        cascadeAndSync(trip.vehicleId) { repository.updateTripAndCascade(approved) }
         TripNotificationManager.cancelTripNotification(context, trip.id)
     }
 
@@ -44,9 +46,9 @@ class TripActions(
      */
     suspend fun approveAll(skipIds: Set<Long>, defaultIsBusiness: Boolean, isOdometerMode: Boolean) {
         for (trip in TripRules.tripsToApprove(repository.unconfirmedTrips.first(), skipIds)) {
-            val vehicleOdometer = if (isOdometerMode) trip.vehicleId?.let { favouritesRepository.getVehicleById(it) }?.currentOdometer else null
-            val approved = TripRules.approveWithDefaults(trip, defaultIsBusiness, isOdometerMode, vehicleOdometer)
-            syncVehicleOdometer(trip.vehicleId, repository.updateTripAndCascade(approved))
+            val startOdometer = if (isOdometerMode) chainStart(trip) else null
+            val approved = TripRules.approveWithDefaults(trip, defaultIsBusiness, isOdometerMode, startOdometer)
+            cascadeAndSync(trip.vehicleId) { repository.updateTripAndCascade(approved) }
             TripNotificationManager.cancelTripNotification(context, trip.id)
         }
     }
@@ -78,14 +80,53 @@ class TripActions(
         repository.updateTrips(
             TripRules.bulkEdit(trips, targetType, updateType, targetVehicleId, updateVehicle, targetDescription, updateDescription)
         )
+        if (updateVehicle) rechainMovedTrips(trips, targetVehicleId)
+    }
+
+    /**
+     * Trips with odometer readings that moved to another vehicle: their readings belonged to the old one. Each keeps
+     * its odometer distance but is put into the new vehicle's chain, oldest first; both vehicles' readings follow.
+     */
+    private suspend fun rechainMovedTrips(originals: List<Trip>, newVehicleId: Int?) {
+        val moved = originals
+            .filter { it.vehicleId != newVehicleId && it.startOdometer != null && it.endOdometer != null }
+            .sortedWith(compareBy<Trip> { it.date.time }.thenBy { it.id })
+        if (moved.isEmpty()) return
+        for (original in moved) {
+            val allConfirmed = repository.confirmedTrips.first().map { it.trip }
+            val vehicles = favouritesRepository.getAllVehicles().first()
+            val current = repository.getTripById(original.id) ?: continue
+            val rechained = TripRules.rechainToVehicle(original, newVehicleId, allConfirmed, vehicles) ?: continue
+            // Keep what the bulk edit changed (type, description); take only the new chain position.
+            val updated = current.copy(
+                startOdometer = rechained.startOdometer,
+                endOdometer = rechained.endOdometer,
+                distance = rechained.distance
+            )
+            cascadeAndSync(newVehicleId) { repository.updateTripAndCascade(updated) }
+        }
+        // An old vehicle whose newest trip moved away now reads at its own newest trip's end.
+        for (oldVehicleId in moved.mapNotNull { it.vehicleId }.toSet()) {
+            val vehicle = favouritesRepository.getVehicleById(oldVehicleId) ?: continue
+            val movedEnds = moved.filter { it.vehicleId == oldVehicleId }.mapNotNull { it.endOdometer }
+            if (movedEnds.none { kotlin.math.abs(it - vehicle.currentOdometer) < 0.05 }) continue
+            val latestEnd = repository.latestEndOdometer(oldVehicleId) ?: continue
+            favouritesRepository.updateVehicle(vehicle.copy(currentOdometer = latestEnd))
+        }
+    }
+
+    /** Where [trip] starts in its vehicle's odometer chain ([TripRules.chainStartOdometer]). */
+    private suspend fun chainStart(trip: Trip): Double? {
+        val allConfirmed = repository.confirmedTrips.first().map { it.trip }
+        val vehicles = favouritesRepository.getAllVehicles().first()
+        return TripRules.chainStartOdometer(allConfirmed, vehicles, trip, trip.vehicleId, trip.date)
     }
 
     suspend fun merge(selected: List<Trip>, finalType: String, finalDescription: String?, isOdometerMode: Boolean) {
         if (selected.size < 2) return
         val merged = TripRules.buildMergedTrip(selected, finalType, finalDescription, isOdometerMode)
         val oldIds = selected.map { it.id }
-        val (_, finalEndOdo) = repository.mergeTripsAndCascade(merged, oldIds)
-        syncVehicleOdometer(merged.vehicleId, finalEndOdo)
+        cascadeAndSync(merged.vehicleId) { repository.mergeTripsAndCascade(merged, oldIds).second }
         oldIds.forEach { TripNotificationManager.cancelTripNotification(context, it) }
     }
 
@@ -109,14 +150,16 @@ class TripActions(
         repository.updateTrip(trip.copy(startLat = null, startLon = null, endLat = null, endLon = null, routePolyline = null))
     }
 
-    private suspend fun afterSave(trip: Trip, finalEndOdo: Double?) {
-        syncVehicleOdometer(trip.vehicleId, finalEndOdo)
-        if (trip.isConfirmed) TripNotificationManager.cancelTripNotification(context, trip.id)
-    }
-
-    private suspend fun syncVehicleOdometer(vehicleId: Int?, finalEndOdo: Double?) {
+    /**
+     * Runs [change] (a save that moves the following readings along and returns the vehicle's newest end reading),
+     * then sets the vehicle's reading to that end ([TripRules.vehicleOdometerAfterChange]).
+     */
+    private suspend fun cascadeAndSync(vehicleId: Int?, change: suspend () -> Double?) {
+        val chainEndBefore = vehicleId?.let { repository.latestEndOdometer(it) }
+        val finalEndOdo = change()
         if (vehicleId == null || finalEndOdo == null) return
         val vehicle = favouritesRepository.getVehicleById(vehicleId) ?: return
-        favouritesRepository.updateVehicle(vehicle.copy(currentOdometer = finalEndOdo))
+        val reading = TripRules.vehicleOdometerAfterChange(vehicle.currentOdometer, chainEndBefore, finalEndOdo)
+        if (reading != vehicle.currentOdometer) favouritesRepository.updateVehicle(vehicle.copy(currentOdometer = reading))
     }
 }

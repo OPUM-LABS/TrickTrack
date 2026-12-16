@@ -527,4 +527,9 @@
         <item quantity="many">%d jours actifs</item>
         <item quantity="other">%d jours actifs</item>
     </plurals>
+    <string name="review_approve_older_trip_first">Approuvez d\'abord le trajet plus ancien de ce véhicule.</string>
+    <string name="odometer_readings_dialog_title">Kilométrages actuels</string>
+    <string name="odometer_readings_dialog_text">Les trajets enregistrés sans le mode odomètre ne modifient pas le kilométrage d\'un véhicule. Saisissez le kilométrage actuel de chaque véhicule pour que le prochain trajet commence à la bonne valeur.</string>
+    <string name="odometer_readings_dialog_confirm">Activer</string>
+    <string name="odometer_readings_dialog_below_stored">Pas en dessous de %1$s</string>
 </resources>

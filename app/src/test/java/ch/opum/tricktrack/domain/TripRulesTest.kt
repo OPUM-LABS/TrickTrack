@@ -138,21 +138,21 @@ class TripRulesTest {
     @Test
     fun approveWithDefaults_setsDefaultTypeAndChainsOdometer() {
         val untyped = testTrip(1, type = "", distance = 25.0, isConfirmed = false)
-        val approved = TripRules.approveWithDefaults(untyped, defaultIsBusiness = true, isOdometerMode = true, vehicleOdometer = 50_000.0)
+        val approved = TripRules.approveWithDefaults(untyped, defaultIsBusiness = true, isOdometerMode = true, startOdometer = 50_000.0)
         assertTrue(approved.isConfirmed)
         assertEquals(TripRules.TYPE_BUSINESS, approved.type)
         assertEquals(50_000.0, approved.startOdometer ?: -1.0, 0.001)
         assertEquals(50_025.0, approved.endOdometer ?: -1.0, 0.001)
 
         val typed = testTrip(2, type = TripRules.TYPE_PERSONAL, isConfirmed = false)
-        val kept = TripRules.approveWithDefaults(typed, defaultIsBusiness = true, isOdometerMode = false, vehicleOdometer = 1.0)
+        val kept = TripRules.approveWithDefaults(typed, defaultIsBusiness = true, isOdometerMode = false, startOdometer = 1.0)
         assertEquals(TripRules.TYPE_PERSONAL, kept.type)
         assertNull(kept.endOdometer)
     }
 
     @Test
     fun approve_takesDistanceFromOdometer() {
-        val approved = TripRules.approve(testTrip(1, distance = 9.0), TripType.PERSONAL, "Visit", endOdometer = 1_012.0, vehicleOdometer = 1_000.0)
+        val approved = TripRules.approve(testTrip(1, distance = 9.0), TripType.PERSONAL, "Visit", endOdometer = 1_012.0, startOdometer = 1_000.0)
         assertEquals(12.0, approved.distance, 0.001)
         assertEquals(9.0, approved.gpsDistance ?: -1.0, 0.001)
         assertEquals(TripRules.TYPE_PERSONAL, approved.type)

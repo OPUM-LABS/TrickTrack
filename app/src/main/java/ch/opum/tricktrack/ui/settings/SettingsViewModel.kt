@@ -1,5 +1,8 @@
 package ch.opum.tricktrack.ui.settings
 
+import kotlinx.coroutines.flow.first
+import ch.opum.tricktrack.data.repository.FavouritesRepository
+import ch.opum.tricktrack.data.VehicleEntity
 import android.app.Application
 import android.content.Context
 import android.os.Build
@@ -38,6 +41,7 @@ class SettingsViewModel(
     application: Application,
     private val prefs: UserPreferencesRepository,
     private val tracking: TrackingController,
+    private val favouritesRepository: FavouritesRepository,
 ) : AndroidViewModel(application) {
 
     private val app get() = getApplication<Application>()
@@ -150,6 +154,19 @@ class SettingsViewModel(
     fun setDefaultTripType(isBusiness: Boolean) = save { prefs.updateDefaultTripType(isBusiness) }
     fun setDistanceUnit(unit: DistanceUnit) = save { prefs.setDistanceUnit(unit) }
     fun setOdometerModeEnabled(enabled: Boolean) = save { prefs.setOdometerModeEnabled(enabled) }
+
+    /** The vehicles, read once, for the readings asked when odometer mode is turned on. */
+    suspend fun loadVehicles(): List<VehicleEntity> = favouritesRepository.getAllVehicles().first()
+
+    /** Turns odometer mode on after storing the vehicles' current readings ([readingsKm] by vehicle id, in km). */
+    fun enableOdometerMode(readingsKm: Map<Int, Double>) = save {
+        val vehicles = favouritesRepository.getAllVehicles().first()
+        for (vehicle in vehicles) {
+            val reading = readingsKm[vehicle.id] ?: continue
+            if (reading > vehicle.currentOdometer) favouritesRepository.updateVehicle(vehicle.copy(currentOdometer = reading))
+        }
+        prefs.setOdometerModeEnabled(true)
+    }
     fun setExpenseTracking(enabled: Boolean) = save { prefs.setExpenseTrackingEnabled(enabled) }
     fun setExpenseRate(rate: Float) = save { prefs.setExpenseRatePerKm(rate) }
     fun setExpenseCurrency(currency: String) = save { prefs.setExpenseCurrency(currency) }

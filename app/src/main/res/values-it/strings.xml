@@ -527,4 +527,9 @@
         <item quantity="many">%d giorni attivi</item>
         <item quantity="other">%d giorni attivi</item>
     </plurals>
+    <string name="review_approve_older_trip_first">Approva prima il viaggio più vecchio di questo veicolo.</string>
+    <string name="odometer_readings_dialog_title">Chilometraggi attuali</string>
+    <string name="odometer_readings_dialog_text">I viaggi registrati senza la modalità contachilometri non cambiano il chilometraggio di un veicolo. Inserisci il chilometraggio attuale di ogni veicolo, così il prossimo viaggio parte dal valore giusto.</string>
+    <string name="odometer_readings_dialog_confirm">Attiva</string>
+    <string name="odometer_readings_dialog_below_stored">Non sotto %1$s</string>
 </resources>

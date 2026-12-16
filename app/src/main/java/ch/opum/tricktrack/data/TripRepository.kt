@@ -44,6 +44,9 @@ class TripRepository(
         tripDao.updateTrips(trips)
     }
 
+    /** The end reading of the vehicle's newest confirmed trip that has one. */
+    suspend fun latestEndOdometer(vehicleId: Int): Double? = tripDao.getLatestEndOdometerForVehicle(vehicleId)
+
     suspend fun updateTripAndCascade(trip: Trip): Double? {
         return tripDao.updateTripAndCascade(trip)
     }

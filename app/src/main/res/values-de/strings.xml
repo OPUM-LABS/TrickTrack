@@ -514,4 +514,9 @@
         <item quantity="one">%d Tag aktiv</item>
         <item quantity="other">%d Tage aktiv</item>
     </plurals>
+    <string name="review_approve_older_trip_first">Genehmigen Sie zuerst die ältere Fahrt dieses Fahrzeugs.</string>
+    <string name="odometer_readings_dialog_title">Aktuelle Kilometerstände</string>
+    <string name="odometer_readings_dialog_text">Fahrten ohne Kilometerzähler-Modus ändern den Kilometerstand eines Fahrzeugs nicht. Geben Sie den aktuellen Stand jedes Fahrzeugs ein, damit die nächste Fahrt beim richtigen Wert beginnt.</string>
+    <string name="odometer_readings_dialog_confirm">Einschalten</string>
+    <string name="odometer_readings_dialog_below_stored">Nicht unter %1$s</string>
 </resources>

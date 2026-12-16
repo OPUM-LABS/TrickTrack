@@ -77,6 +77,9 @@ class TripEditViewModel(
     fun getStartOdometerForTrip(trip: Trip?, vehicleId: Int?, tripDate: Date): Double? =
         TripRules.startOdometerForTrip(allConfirmedTrips.value, allVehicles.value, trip, vehicleId, tripDate)
 
+    fun getChainStartOdometer(trip: Trip?, vehicleId: Int?, tripDate: Date): Double? =
+        TripRules.chainStartOdometer(allConfirmedTrips.value, allVehicles.value, trip, vehicleId, tripDate)
+
     fun saveOrUpdateTrip(trip: Trip) {
         viewModelScope.launch { actions.saveOrUpdate(trip) }
     }

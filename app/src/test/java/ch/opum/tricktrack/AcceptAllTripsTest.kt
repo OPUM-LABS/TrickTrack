@@ -27,7 +27,7 @@ class AcceptAllTripsTest {
     private fun approveAll(trips: List<Trip>, skipIds: Set<Long>, startOdometer: Double?, defaultIsBusiness: Boolean): List<Trip> {
         var vehicleOdometer = startOdometer
         return TripRules.tripsToApprove(trips.map { TripWithVehicle(it, null) }, skipIds).map { trip ->
-            TripRules.approveWithDefaults(trip, defaultIsBusiness, isOdometerMode = startOdometer != null, vehicleOdometer = vehicleOdometer)
+            TripRules.approveWithDefaults(trip, defaultIsBusiness, isOdometerMode = startOdometer != null, startOdometer = vehicleOdometer)
                 .also { vehicleOdometer = it.endOdometer ?: vehicleOdometer }
         }
     }

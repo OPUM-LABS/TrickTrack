@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Currency
@@ -62,6 +63,16 @@ class ReviewViewModel(
         val visible = trips.filter { it.trip.id !in pendingIds }
         val withSmart = SmartAddresses.apply(visible, geocoderHelper, repository.getSavedPlacesList(), smartEnabled, smartRadius)
         TripRules.groupByDay(withSmart, isOdoMode, newestFirstWithinDay = true)
+    }.whileShown(viewModelScope, emptyList())
+
+    /** Confirmed trips, for the odometer chain. */
+    val confirmedTrips: StateFlow<List<Trip>> =
+        repository.confirmedTrips.map { list -> list.map { it.trip } }.whileShown(viewModelScope, emptyList())
+
+    /** Review trips still waiting (discards staged for undo don't count). */
+    val waitingTrips: StateFlow<List<Trip>> = combine(repository.unconfirmedTrips, _pendingDiscardedTrips) { trips, pending ->
+        val pendingIds = pending.map { it.trip.id }.toSet()
+        trips.map { it.trip }.filter { it.id !in pendingIds }
     }.whileShown(viewModelScope, emptyList())
 
     fun isPendingAddress(address: String?): Boolean = addressResolver.isPendingAddress(address)

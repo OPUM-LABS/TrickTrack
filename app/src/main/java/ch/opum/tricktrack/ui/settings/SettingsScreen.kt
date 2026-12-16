@@ -147,6 +147,7 @@ import ch.opum.tricktrack.ui.components.ExpandableSettingsGroup
 import ch.opum.tricktrack.ui.components.SettingHelpBox
 import ch.opum.tricktrack.ui.troubleshooting.TroubleshootingViewModel
 import ch.opum.tricktrack.util.DistanceFormatter
+import ch.opum.tricktrack.data.VehicleEntity
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.time.DayOfWeek
@@ -1162,6 +1163,8 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         val isOdometerModeEnabled by viewModel.isOdometerModeEnabled.collectAsStateWithLifecycle()
+                        val odometerDialogUnit by viewModel.distanceUnit.collectAsStateWithLifecycle()
+                        var odometerDialogVehicles by remember { mutableStateOf<List<VehicleEntity>?>(null) }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.settings_odometer_mode_title),
@@ -1178,8 +1181,29 @@ fun SettingsScreen(
                         }
                         Switch(
                             checked = isOdometerModeEnabled,
-                            onCheckedChange = { viewModel.setOdometerModeEnabled(it) }
+                            onCheckedChange = { enable ->
+                                if (!enable) {
+                                    viewModel.setOdometerModeEnabled(false)
+                                } else {
+                                    scope.launch {
+                                        val vehicles = viewModel.loadVehicles()
+                                        if (vehicles.isEmpty()) viewModel.setOdometerModeEnabled(true)
+                                        else odometerDialogVehicles = vehicles
+                                    }
+                                }
+                            }
                         )
+                        odometerDialogVehicles?.let { vehicles ->
+                            OdometerReadingsDialog(
+                                vehicles = vehicles,
+                                distanceUnit = odometerDialogUnit,
+                                onConfirm = { readings ->
+                                    viewModel.enableOdometerMode(readings)
+                                    odometerDialogVehicles = null
+                                },
+                                onDismiss = { odometerDialogVehicles = null }
+                            )
+                        }
                     }
                     if (showSettingsHelp) {
                         SettingHelpBox(helpText = stringResource(R.string.settings_help_odometer_mode))
