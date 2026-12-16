@@ -87,6 +87,7 @@ import ch.opum.tricktrack.ui.ThousandsSeparatorTransformation
 import ch.opum.tricktrack.ui.ViewModelFactory
 import ch.opum.tricktrack.ui.clearFocusOnTap
 import kotlinx.coroutines.launch
+import ch.opum.tricktrack.ui.components.snowObstacle
 
 // Data class for the generic list
 data class SimpleItem(
@@ -831,6 +832,7 @@ fun SimpleListItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 1.dp)
+            .snowObstacle("favourite_${item.title}_${item.id}")
     ) {
     Row(
         modifier = Modifier
@@ -1016,6 +1018,7 @@ fun PlaceItem(place: SavedPlace, onEdit: () -> Unit, shape: Shape = MaterialThem
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 1.dp)
+            .snowObstacle("place_${place.id}")
     ) {
     Row(
         modifier = Modifier

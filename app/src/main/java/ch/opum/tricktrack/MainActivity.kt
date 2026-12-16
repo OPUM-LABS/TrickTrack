@@ -66,6 +66,7 @@ import ch.opum.tricktrack.ui.theme.rememberCurrentHour
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -91,6 +92,7 @@ import ch.opum.tricktrack.ui.components.PencilHelpHint
 import ch.opum.tricktrack.ui.components.LocalSnowObstacleRegistry
 import ch.opum.tricktrack.ui.components.SnowObstacleRegistry
 import ch.opum.tricktrack.ui.components.SnowOverlay
+import ch.opum.tricktrack.ui.components.snowObstacle
 import ch.opum.tricktrack.ui.navigation.Route
 import ch.opum.tricktrack.ui.trips.EditTripDialog
 import ch.opum.tricktrack.ui.trips.TripScreen
@@ -594,7 +596,7 @@ fun MainScreen(
         },
         bottomBar = {
             if (currentScreen != Screen.Onboarding) {
-                ShortNavigationBar {
+                ShortNavigationBar(modifier = Modifier.snowObstacle("navigation_bar", topCorner = 0.dp)) {
                     val items =
                         listOf(Screen.Review, Screen.TripList, Screen.PlacesList, Screen.Settings)
                     items.forEach { screen ->

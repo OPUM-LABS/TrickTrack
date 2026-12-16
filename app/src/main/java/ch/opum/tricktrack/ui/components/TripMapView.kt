@@ -585,11 +585,14 @@ fun FullscreenMapSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        modifier = modifier.fillMaxHeight(0.9f)
+        modifier = modifier
     ) {
+        // The height goes on the content, not the sheet: a sheet of 90 % height sits at the top of the screen and
+        // leaves the bottom bar showing below it.
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .fillMaxHeight(0.9f)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Row(

@@ -176,7 +176,7 @@ fun TripScreen(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .snowObstacle("total_distance_summary"),
+                .snowObstacle("total_distance_summary", topCorner = 0.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 1.dp
         ) {

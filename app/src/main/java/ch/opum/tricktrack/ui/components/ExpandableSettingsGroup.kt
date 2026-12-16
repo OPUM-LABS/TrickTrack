@@ -74,7 +74,8 @@ fun ExpandableSettingsGroup(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = gap.coerceAtLeast(0.dp)),
+            .padding(vertical = gap.coerceAtLeast(0.dp))
+            .snowObstacle("settings_group_$title", topCorner = topCorner.coerceAtLeast(0.dp)),
         shape = RoundedCornerShape(
             topStart = topCorner.coerceAtLeast(0.dp),
             topEnd = topCorner.coerceAtLeast(0.dp),
