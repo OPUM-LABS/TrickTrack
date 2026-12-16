@@ -1,6 +1,7 @@
 package ch.opum.tricktrack.backup
 
 import ch.opum.tricktrack.data.BackupContainer
+import ch.opum.tricktrack.data.place.SavedPlace
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,6 +39,16 @@ class BackupFilesTest {
         assertNull(container.vehicles)
         assertNull(container.drivers)
         assertNull(container.companies)
+    }
+
+    @Test
+    fun placeTripTypeSurvivesBackupAndOldPlacesHaveNone() {
+        val place = SavedPlace(id = 1, name = "Office", address = "Street 1", latitude = 47.0, longitude = 8.0, tripType = "Business")
+        val restored = Gson().fromJson(Gson().toJson(BackupContainer(places = listOf(place))), BackupContainer::class.java)
+        assertEquals(listOf(place), restored.places)
+        // A place from a backup before 3.0.0 has no tripType: it doesn't decide the trip type.
+        val old = """{"places":[{"id":2,"name":"Home","address":"Street 2","latitude":47.1,"longitude":8.1}]}"""
+        assertNull(Gson().fromJson(old, BackupContainer::class.java).places?.single()?.tripType)
     }
 
     // 2026-12-16 is a Wednesday.

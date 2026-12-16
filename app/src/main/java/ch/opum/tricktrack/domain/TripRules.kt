@@ -1,11 +1,13 @@
 package ch.opum.tricktrack.domain
 
 import ch.opum.tricktrack.data.DaySchedule
+import ch.opum.tricktrack.data.PhotonAddressFormatter
 import ch.opum.tricktrack.data.ScheduleSettings
 import ch.opum.tricktrack.data.ScheduleTypeTarget
 import ch.opum.tricktrack.data.Trip
 import ch.opum.tricktrack.data.TripWithVehicle
 import ch.opum.tricktrack.data.VehicleEntity
+import ch.opum.tricktrack.data.place.SavedPlace
 import ch.opum.tricktrack.ui.FilterState
 import ch.opum.tricktrack.ui.MergeValidationResult
 import ch.opum.tricktrack.ui.TripGroup
@@ -322,6 +324,38 @@ object TripRules {
      * A trip approved with "Accept all": a missing type becomes the default type; in odometer mode the trip starts
      * where the chain puts it ([startOdometer], see [chainStartOdometer]) and adds its recorded distance.
      */
+    /**
+     * The trip type that saved places ask for: a favourite with a type at the start or end of the trip. When both ends
+     * have a type and they differ (a commute from a personal "Home" to a business "Office"), the places don't decide
+     * and null is returned, so the schedule or the default type applies. Only the nearest favourite within
+     * [radiusM] of each end counts.
+     */
+    fun placeTripType(
+        startLat: Double?, startLon: Double?,
+        endLat: Double?, endLon: Double?,
+        places: List<SavedPlace>,
+        radiusM: Int
+    ): String? {
+        val startType = typeOfPlaceNear(startLat, startLon, places, radiusM)
+        val endType = typeOfPlaceNear(endLat, endLon, places, radiusM)
+        return when {
+            startType == null -> endType
+            endType == null -> startType
+            startType == endType -> startType
+            else -> null
+        }
+    }
+
+    private fun typeOfPlaceNear(lat: Double?, lon: Double?, places: List<SavedPlace>, radiusM: Int): String? {
+        if (lat == null || lon == null) return null
+        return places
+            .map { it to PhotonAddressFormatter.distanceMeters(lat, lon, it.latitude, it.longitude) }
+            .filter { (_, distance) -> distance < radiusM }
+            .minByOrNull { (_, distance) -> distance }
+            ?.first?.tripType
+            ?.takeIf { it == TYPE_BUSINESS || it == TYPE_PERSONAL }
+    }
+
     fun approveWithDefaults(trip: Trip, defaultIsBusiness: Boolean, isOdometerMode: Boolean, startOdometer: Double?): Trip {
         val approved = trip.copy(
             type = trip.type.ifBlank { if (defaultIsBusiness) TYPE_BUSINESS else TYPE_PERSONAL },

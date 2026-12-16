@@ -539,4 +539,7 @@
     <string name="button_merge">Zusammenführen</string>
     <string name="button_add">Hinzufügen</string>
     <string name="permission_dialog_message_battery">Damit Fahrten auch bei ausgeschaltetem Bildschirm aufgezeichnet werden, ändern Sie bitte die Akku-Einstellung:\n\n1. Tippen Sie unten auf \u201e%1$s\u201c.\n2. Tippen Sie auf \u201eAkku\u201c.\n3. Wählen Sie \u201eUneingeschränkt\u201c.</string>
+    <string name="place_trip_type_label">Fahrten hier sind</string>
+    <string name="place_trip_type_none">Keine Regel</string>
+    <string name="place_trip_type_hint">Fahrten, die hier beginnen oder enden, erhalten diesen Typ. Hat das andere Ende einen anderen Typ, entscheidet Ihr Zeitplan oder der Standardtyp.</string>
 </resources>

@@ -18,5 +18,8 @@ data class SavedPlace(
     @SerializedName(value = "latitude", alternate = ["d"])
     val latitude: Double,
     @SerializedName(value = "longitude", alternate = ["e"])
-    val longitude: Double
+    val longitude: Double,
+    /** "Business" or "Personal": trips starting or ending here get this type. Null: the place doesn't decide. */
+    @SerializedName(value = "tripType")
+    val tripType: String? = null
 )

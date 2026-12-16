@@ -292,17 +292,18 @@ fun MainScreen(
         AddEditPlaceDialog(
             place = selectedPlaceToEdit,
             onDismiss = { showAddEditPlaceDialog = false },
-            onSave = { name, address, latitude, longitude ->
+            onSave = { name, address, latitude, longitude, tripType ->
                 val placeToUpdate = selectedPlaceToEdit
                 if (placeToUpdate == null) {
-                    favouritesViewModel.addPlace(name, latitude, longitude, address)
+                    favouritesViewModel.addPlace(name, latitude, longitude, address, tripType)
                 } else {
                     favouritesViewModel.updatePlace(
                         placeToUpdate,
                         name,
                         address,
                         latitude,
-                        longitude
+                        longitude,
+                        tripType
                     )
                 }
                 showAddEditPlaceDialog = false

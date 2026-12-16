@@ -553,4 +553,7 @@
     <string name="button_merge">Unisci</string>
     <string name="button_add">Aggiungi</string>
     <string name="permission_dialog_message_battery">Per registrare i viaggi anche a schermo spento, modifica l\'impostazione della batteria:\n\n1. Tocca \u00ab%1$s\u00bb qui sotto.\n2. Tocca \u00abBatteria\u00bb.\n3. Scegli \u00abSenza restrizioni\u00bb.</string>
+    <string name="place_trip_type_label">I viaggi qui sono</string>
+    <string name="place_trip_type_none">Nessuna regola</string>
+    <string name="place_trip_type_hint">I viaggi che iniziano o finiscono qui ricevono questo tipo. Se l\'altra estremità ha un tipo diverso, decide la pianificazione o il tipo predefinito.</string>
 </resources>

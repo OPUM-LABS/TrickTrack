@@ -15,8 +15,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -46,7 +49,10 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.PopupProperties
 import ch.opum.tricktrack.R
 import ch.opum.tricktrack.data.place.SavedPlace
+import ch.opum.tricktrack.domain.TripRules
+import ch.opum.tricktrack.ui.ChoiceOption
 import ch.opum.tricktrack.ui.ClearableTextField
+import ch.opum.tricktrack.ui.ConnectedChoiceRow
 import ch.opum.tricktrack.ui.DialogConfirmButton
 import ch.opum.tricktrack.ui.DialogCancelButton
 import ch.opum.tricktrack.ui.DialogButtonRow
@@ -59,7 +65,7 @@ import kotlinx.coroutines.launch
 fun AddEditPlaceDialog(
     place: SavedPlace?,
     onDismiss: () -> Unit,
-    onSave: (String, String, Double, Double) -> Unit,
+    onSave: (name: String, address: String, lat: Double, lon: Double, tripType: String?) -> Unit,
     onDelete: () -> Unit,
     favouritesViewModel: FavouritesViewModel,
 ) {
@@ -67,6 +73,7 @@ fun AddEditPlaceDialog(
     var addressText by remember(place) { mutableStateOf(place?.address ?: "") }
     var selectedLatitude by remember(place) { mutableStateOf(place?.latitude) }
     var selectedLongitude by remember(place) { mutableStateOf(place?.longitude) }
+    var tripType by remember(place) { mutableStateOf(place?.tripType) }
 
     val addressSuggestions by favouritesViewModel.addressSuggestions.collectAsStateWithLifecycle()
     val nameSuggestions by favouritesViewModel.nameSuggestions.collectAsStateWithLifecycle()
@@ -179,6 +186,30 @@ fun AddEditPlaceDialog(
                 )
             }
 
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Trips starting or ending here get this type (see TripRules.placeTripType).
+            Text(
+                text = stringResource(R.string.place_trip_type_label),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ConnectedChoiceRow(
+                options = listOf(
+                    ChoiceOption(null, stringResource(R.string.place_trip_type_none), Icons.Default.Block),
+                    ChoiceOption(TripRules.TYPE_BUSINESS, stringResource(R.string.trip_type_business), Icons.Default.Work),
+                    ChoiceOption(TripRules.TYPE_PERSONAL, stringResource(R.string.trip_type_personal), Icons.Default.Person)
+                ),
+                selected = tripType,
+                onSelect = { tripType = it }
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.place_trip_type_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
             Spacer(modifier = Modifier.height(32.dp))
 
             DialogButtonRow {
@@ -192,7 +223,7 @@ fun AddEditPlaceDialog(
                             selectedLongitude?.let { lon ->
                                 scope.launch { sheetState.hide() }.invokeOnCompletion {
                                     if (!sheetState.isVisible) {
-                                        onSave(name, addressText, lat, lon) // Pass String directly
+                                        onSave(name, addressText, lat, lon, tripType)
                                     }
                                 }
                             }

@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.opum.tricktrack.R
+import ch.opum.tricktrack.domain.TripRules
 import ch.opum.tricktrack.util.DecimalInput
 import ch.opum.tricktrack.util.OdometerInput
 import androidx.compose.ui.graphics.Shape
@@ -217,8 +218,8 @@ fun PlacesListScreen(
                     showEditDialog = false
                     placeToEdit = null
                 },
-                onSave = { name, address, lat, lon ->
-                    viewModel.updatePlace(editPlace, name, address, lat, lon)
+                onSave = { name, address, lat, lon, tripType ->
+                    viewModel.updatePlace(editPlace, name, address, lat, lon, tripType)
                     showEditDialog = false
                     placeToEdit = null
                 },
@@ -1042,6 +1043,20 @@ fun PlaceItem(place: SavedPlace, onEdit: () -> Unit, shape: Shape = MaterialThem
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+        // The type trips here get, if the place has one.
+        val typeIcon = when (place.tripType) {
+            TripRules.TYPE_BUSINESS -> Icons.Default.Work to R.string.trip_type_business
+            TripRules.TYPE_PERSONAL -> Icons.Default.Person to R.string.trip_type_personal
+            else -> null
+        }
+        if (typeIcon != null) {
+            Icon(
+                imageVector = typeIcon.first,
+                contentDescription = stringResource(typeIcon.second),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 12.dp).size(20.dp)
+            )
         }
     }
 }

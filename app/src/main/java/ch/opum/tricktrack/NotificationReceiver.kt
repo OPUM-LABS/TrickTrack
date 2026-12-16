@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import ch.opum.tricktrack.domain.TripRules
 import ch.opum.tricktrack.logging.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -19,15 +20,21 @@ class NotificationReceiver : BroadcastReceiver() {
         val repository = application.repository
 
         when (intent.action) {
-            ACTION_ACCEPT_TRIP -> {
-                AppLogger.log("NotificationReceiver", "Accepting trip: $tripId")
+            // ACTION_ACCEPT_TRIP: the old Accept button, still on notifications shown before an update.
+            ACTION_ACCEPT_TRIP, ACTION_ACCEPT_BUSINESS, ACTION_ACCEPT_PERSONAL -> {
+                val chosenType = when (intent.action) {
+                    ACTION_ACCEPT_BUSINESS -> TripRules.TYPE_BUSINESS
+                    ACTION_ACCEPT_PERSONAL -> TripRules.TYPE_PERSONAL
+                    else -> null
+                }
+                AppLogger.log("NotificationReceiver", "Accepting trip: $tripId as ${chosenType ?: "its own type"}")
                 val pendingResult = goAsync()
                 application.applicationScope.launch(Dispatchers.IO) {
                     try {
                         // Same rules as approving in Review: odometer chain, older trips of the vehicle first.
                         val prefs = application.userPreferencesRepository
                         val done = application.tripActions.approveFromNotification(
-                            tripId, prefs.defaultIsBusiness.first(), prefs.isOdometerModeEnabled.first()
+                            tripId, chosenType, prefs.defaultIsBusiness.first(), prefs.isOdometerModeEnabled.first()
                         )
                         if (!done) {
                             AppLogger.log("NotificationReceiver", "Trip $tripId waits for an older trip of its vehicle.")
@@ -84,6 +91,8 @@ class NotificationReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_ACCEPT_TRIP = "ch.opum.tricktrack.ACTION_ACCEPT_TRIP"
+        const val ACTION_ACCEPT_BUSINESS = "ch.opum.tricktrack.ACTION_ACCEPT_BUSINESS"
+        const val ACTION_ACCEPT_PERSONAL = "ch.opum.tricktrack.ACTION_ACCEPT_PERSONAL"
         const val ACTION_DECLINE_TRIP = "ch.opum.tricktrack.ACTION_DECLINE_TRIP"
         const val ACTION_UNDO_DECLINE = "ch.opum.tricktrack.ACTION_UNDO_DECLINE"
     }

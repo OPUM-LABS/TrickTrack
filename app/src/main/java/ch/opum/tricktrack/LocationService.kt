@@ -1105,7 +1105,10 @@ class LocationService : Service() {
             )
 
             val defaultVehicleId = userPreferencesRepository.defaultVehicleId.first().takeIf { it != -1 }
-            val tripType = tripTypeAt(recordedStartDate)
+            // A favourite with a type at either end decides first, then the schedule or the default type.
+            val tripType = TripRules.placeTripType(
+                startLocation?.lat, startLocation?.lon, endLocation?.lat, endLocation?.lon, savedPlaces, smartLocationRadius
+            ) ?: tripTypeAt(recordedStartDate)
 
             val isConfirmed = false // All live-tracked trips require review before confirmation
             val encodedPolyline = encodeRoute(recorded.route)

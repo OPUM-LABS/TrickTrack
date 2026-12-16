@@ -330,7 +330,7 @@ class FavouritesViewModel(
     }
 
     /** [address]: what the dialog shows; used when the address can't be looked up (offline). */
-    fun addPlace(name: String, latitude: Double, longitude: Double, address: String = "") {
+    fun addPlace(name: String, latitude: Double, longitude: Double, address: String = "", tripType: String? = null) {
         viewModelScope.launch(Dispatchers.IO) {
             val looked = geocoderHelper.getAddressFromLocation(latitude, longitude)
             val savedPlace = SavedPlace(
@@ -341,7 +341,8 @@ class FavouritesViewModel(
                     looked
                 },
                 latitude = latitude,
-                longitude = longitude
+                longitude = longitude,
+                tripType = tripType
             )
             savedPlaceDao.insert(savedPlace)
         }
@@ -357,7 +358,8 @@ class FavouritesViewModel(
         newName: String,
         newAddress: String,
         newLatitude: Double?,
-        newLongitude: Double?
+        newLongitude: Double?,
+        tripType: String?
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             val moved = newLatitude != null && newLongitude != null &&
@@ -372,7 +374,8 @@ class FavouritesViewModel(
                 name = newName,
                 address = address,
                 latitude = newLatitude ?: place.latitude,
-                longitude = newLongitude ?: place.longitude
+                longitude = newLongitude ?: place.longitude,
+                tripType = tripType
             )
             savedPlaceDao.update(updatedPlace)
         }

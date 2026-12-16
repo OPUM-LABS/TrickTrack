@@ -73,8 +73,10 @@ class TripActions(
      * "Accept" in a trip's notification: approves it like "Accept all" does (default type, odometer chain). Returns
      * false, and changes nothing, when an older trip of the same vehicle still waits in Review (odometer mode).
      */
-    suspend fun approveFromNotification(tripId: Long, defaultIsBusiness: Boolean, isOdometerMode: Boolean): Boolean {
-        val trip = repository.getTripById(tripId)
+    /** [type]: "Business" or "Personal" chosen in the notification; null keeps the trip's own type. */
+    suspend fun approveFromNotification(tripId: Long, type: String?, defaultIsBusiness: Boolean, isOdometerMode: Boolean): Boolean {
+        val stored = repository.getTripById(tripId)
+        val trip = if (stored != null && type != null) stored.copy(type = type) else stored
         if (trip == null || trip.isConfirmed) {
             // Already handled in the app: only the notification is left.
             TripNotificationManager.cancelTripNotification(context, tripId)

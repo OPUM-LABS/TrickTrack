@@ -4,6 +4,7 @@ import android.content.Context
 import ch.opum.tricktrack.GeocoderHelper
 import ch.opum.tricktrack.R
 import ch.opum.tricktrack.TripNotificationManager
+import ch.opum.tricktrack.domain.TripRules
 import ch.opum.tricktrack.logging.AppLogger
 import ch.opum.tricktrack.ui.TripTrigger
 import kotlinx.coroutines.CoroutineScope
@@ -78,7 +79,10 @@ object ActiveTripRecoveryHelper {
                     endLoc = endAddress,
                     distance = distKm,
                     gpsDistance = distKm,
-                    type = checkpoint.type,
+                    type = TripRules.placeTripType(
+                        checkpoint.startLat, checkpoint.startLon, checkpoint.lastLat, checkpoint.lastLon,
+                        savedPlaces, smartLocationRadius
+                    ) ?: checkpoint.type,
                     description = "",
                     date = Date(checkpoint.startTime),
                     endDate = checkpoint.lastUpdated,

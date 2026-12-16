@@ -18,6 +18,7 @@ import ch.opum.tricktrack.data.DistanceUnit
 import ch.opum.tricktrack.data.Trip
 import ch.opum.tricktrack.logging.AppLogger
 import ch.opum.tricktrack.util.DistanceFormatter
+import ch.opum.tricktrack.domain.TripRules
 import com.google.gson.Gson
 
 /** All notification IDs of the app in one place, so they can't collide. */
@@ -34,6 +35,8 @@ object NotificationIds {
 }
 
 object TripNotificationManager {
+    private const val BUSINESS_EMOJI = "💼"
+    private const val PERSONAL_EMOJI = "🏠"
 
     private const val CHANNEL_ID = "trip_review_channel"
     private const val REVIEW_GROUP = "ch.opum.tricktrack.TRIP_REVIEW"
@@ -78,20 +81,31 @@ object TripNotificationManager {
     }
 
     /**
-     * Tells the user that [trip] is ready for review, with Accept and Decline. [silent]: no sound, e.g. when a
+     * Tells the user that [trip] is ready for review, with the type the app picked, and Decline, Personal and Business. [silent]: no sound, e.g. when a
      * declined trip comes back by Undo.
      */
     fun sendTripReviewNotification(context: Context, trip: Trip, distanceUnit: DistanceUnit, silent: Boolean = false) {
         if (!canNotify(context)) return
 
         val formattedDistance = DistanceFormatter.formatShort(trip.distance, distanceUnit)
-        val contentText = context.getString(R.string.notification_content_text, trip.startLoc, trip.endLoc, formattedDistance)
+        val route = context.getString(R.string.notification_content_text, trip.startLoc, trip.endLoc, formattedDistance)
+        val businessLabel = "$BUSINESS_EMOJI  ${context.getString(R.string.trip_type_business)}"
+        val personalLabel = "$PERSONAL_EMOJI  ${context.getString(R.string.trip_type_personal)}"
+        // The type the app picked (favourite place, schedule or default); the buttons can override it.
+        val contentText = when (trip.type) {
+            TripRules.TYPE_BUSINESS -> "$route · $businessLabel"
+            TripRules.TYPE_PERSONAL -> "$route · $personalLabel"
+            else -> route
+        }
 
-        // The emoji give the two buttons a visual cue: action buttons show no icons since Android 7.
-        val acceptTitle = "✅  ${context.getString(R.string.button_accept)}"
+        // The emoji give the buttons a visual cue: action buttons show no icons since Android 7.
+        // Either type button approves the trip with that type.
         val declineTitle = "❌  ${context.getString(R.string.button_decline)}"
-        val acceptAction = NotificationCompat.Action.Builder(
-            0, acceptTitle, receiverIntent(context, NotificationReceiver.ACTION_ACCEPT_TRIP, trip.id)
+        val personalAction = NotificationCompat.Action.Builder(
+            0, personalLabel, receiverIntent(context, NotificationReceiver.ACTION_ACCEPT_PERSONAL, trip.id)
+        ).build()
+        val businessAction = NotificationCompat.Action.Builder(
+            0, businessLabel, receiverIntent(context, NotificationReceiver.ACTION_ACCEPT_BUSINESS, trip.id)
         ).build()
         val declineAction = NotificationCompat.Action.Builder(
             0, declineTitle, receiverIntent(context, NotificationReceiver.ACTION_DECLINE_TRIP, trip.id)
@@ -108,9 +122,10 @@ object TripNotificationManager {
             .setSilent(silent)
             .setGroup(REVIEW_GROUP)
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
-            // Same order as the Review page: Decline left, Accept right.
+            // Decline left as on the Review page, then the two ways to approve.
             .addAction(declineAction)
-            .addAction(acceptAction)
+            .addAction(personalAction)
+            .addAction(businessAction)
 
         val notificationId = NotificationIds.tripReview(trip.id)
         AppLogger.log("TripNotificationManager", "Showing review notification for trip ID: ${trip.id}")
