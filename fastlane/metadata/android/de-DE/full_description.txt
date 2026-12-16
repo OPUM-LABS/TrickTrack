@@ -1,0 +1,35 @@
+TrickTrack führt Ihr Fahrtenbuch für Sie. Die App merkt, wenn Sie fahren, zeichnet die Fahrt mit ihrer Route auf, und Sie bestätigen sie danach nur noch: geschäftlich oder privat, mit einem Tipp. Kein Konto, keine Werbung, kein Tracking. Open Source.
+
+<b>Zeichnet von selbst auf</b>
+• Startet, wenn Sie fahren: per Bewegung, wenn sich Bluetooth im Auto oder Android Auto verbindet, oder nur zu den Zeiten, die Sie wählen
+• Hält an, wenn Sie parken, mit einstellbarer Stillstandszeit und Mindestgeschwindigkeit
+• Zeichnet auch ohne Mobilfunkempfang auf und sichert eine Fahrt, selbst wenn sich das Handy ausschaltet
+• Kilometerstand-Modus für Fahrtenbücher, die den Tachostand brauchen
+
+<b>In Sekunden geprüft</b>
+• Neue Fahrten warten unter „Überprüfen“: Route auf der Karte ansehen, Notiz ergänzen, bestätigen oder verwerfen
+• Geschäftlich oder privat mit einem Tipp, auch direkt in der Benachrichtigung
+• Regeln sortieren für Sie: ein Zeitplan (geschäftlich während der Arbeitszeit, privat außerhalb), eine Standardart und Orte, die immer geschäftlich oder immer privat sind
+
+<b>Favoriten</b>
+• Gespeicherte Orte ersetzen Adressen durch Namen wie „Büro“ oder „Kunde Bern“
+• Fahrer, Firmen und Fahrzeuge mit Markenlogo und Kilometerstand
+• Fahrten von Hand erfassen, die Strecke wird über die Straßen berechnet
+
+<b>Berichte und Kosten</b>
+• PDF-Fahrtenbuch oder CSV-Datei für Steueramt oder Arbeitgeber, mit Fahrer, Firma und Fahrzeug
+• Spalten wählen, nach Datum, Art oder Text filtern
+• Fahrtkosten nach Ihrem eigenen Satz pro Kilometer oder Meile, in Ihrer Währung
+• Kilometer, Meilen oder Seemeilen
+
+<b>Privat von Grund auf</b>
+• Ihre Fahrten bleiben auf Ihrem Handy: kein Konto, keine Werbung, keine Analyse, keine Absturzberichte
+• Backups in einen Ordner Ihrer Wahl, von Hand oder automatisch, auf Wunsch mit einem Passwort verschlüsselt, das nur Sie kennen
+• Karten, Adressen und Routen von OpenStreetMap-Diensten (OSRM und Photon); Sie können stattdessen eigene Server verwenden
+
+<b>Ganz nach Ihrem Geschmack</b>
+• Hell oder dunkel, eigene Akzentfarbe oder ein Farbthema, Karten hell oder dunkel
+• Hilfetexte direkt in den Einstellungen
+• Auf Deutsch, Englisch, Französisch und Italienisch
+
+TrickTrack ist freie Software unter der GNU General Public License (GPL-3.0). Kartendaten © OpenStreetMap-Mitwirkende.

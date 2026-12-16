@@ -1,0 +1,35 @@
+TrickTrack keeps your mileage log for you. It notices when you drive, records the trip with its route, and you only confirm it afterwards: business or personal, with one tap. No account, no ads, no tracking. Open source.
+
+<b>Records by itself</b>
+• Starts when you drive: by motion, when your car's Bluetooth or Android Auto connects, or only during the hours you choose
+• Stops when you park, with a stillness timer and minimum speed you can adjust
+• Keeps recording without mobile reception, and saves a trip safely even if the phone switches off
+• Odometer mode for logbooks that need the odometer reading
+
+<b>Review in seconds</b>
+• New trips wait in Review: check the route on the map, add a note, approve or discard
+• Business or personal with one tap, also straight from the notification
+• Rules do the sorting for you: a schedule (business in working hours, personal outside them), a default type, and places that are always business or always personal
+
+<b>Favourites</b>
+• Saved places replace addresses with names like "Office" or "Client Bern"
+• Drivers, companies and vehicles with brand logo and odometer
+• Add trips by hand, with the distance calculated along the roads
+
+<b>Reports and expenses</b>
+• PDF logbook or CSV file for the tax office or your employer, with driver, company and vehicle
+• Choose the columns, filter by date, type or text
+• Trip costs from your own rate per kilometre or mile, in your currency
+• Kilometres, miles or nautical miles
+
+<b>Private by design</b>
+• Your trips stay on your phone: no account, no ads, no analytics, no crash reporting
+• Backups to a folder you choose, by hand or automatically, optionally encrypted with a password only you know
+• Maps, addresses and routes from OpenStreetMap services (OSRM and Photon); you can use your own servers instead
+
+<b>Made to fit</b>
+• Light or dark, your own accent colour or a colour theme, maps in light or dark
+• Help texts right in the settings
+• In English, German, French and Italian
+
+TrickTrack is free software under the GNU General Public License (GPL-3.0). Map data © OpenStreetMap contributors.

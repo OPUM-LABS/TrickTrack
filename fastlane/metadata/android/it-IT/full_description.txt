@@ -1,0 +1,35 @@
+TrickTrack compila il registro chilometrico al posto tuo. L'app si accorge quando guidi, registra il viaggio con il percorso e a te resta solo da confermarlo: lavoro o personale, con un tocco. Nessun account, niente pubblicità, nessun tracciamento. Open source.
+
+<b>Registra da solo</b>
+• Parte quando guidi: con il movimento, quando si collega il Bluetooth dell'auto o Android Auto, oppure solo negli orari che scegli
+• Si ferma quando parcheggi, con tempo di sosta e velocità minima regolabili
+• Registra anche senza rete e salva il viaggio anche se il telefono si spegne
+• Modalità contachilometri per i registri che richiedono la lettura del contachilometri
+
+<b>Controllato in pochi secondi</b>
+• I nuovi viaggi aspettano in «Revisiona»: percorso sulla mappa, nota, conferma o scarta
+• Lavoro o personale con un tocco, anche direttamente dalla notifica
+• Le regole smistano per te: un orario (lavoro nell'orario d'ufficio, personale fuori), un tipo predefinito e luoghi sempre di lavoro o sempre personali
+
+<b>Preferiti</b>
+• I luoghi salvati sostituiscono gli indirizzi con nomi come «Ufficio» o «Cliente Berna»
+• Conducenti, aziende e veicoli con logo della marca e contachilometri
+• Viaggi inseriti a mano, con la distanza calcolata sulle strade
+
+<b>Report e spese</b>
+• Registro PDF o file CSV per il fisco o il datore di lavoro, con conducente, azienda e veicolo
+• Colonne a scelta, filtri per data, tipo o testo
+• Costi dei viaggi secondo la tua tariffa per chilometro o miglio, nella tua valuta
+• Chilometri, miglia o miglia nautiche
+
+<b>Privato per natura</b>
+• I tuoi viaggi restano sul telefono: nessun account, niente pubblicità, nessuna statistica, nessun rapporto sugli arresti anomali
+• Backup in una cartella a tua scelta, a mano o in automatico, se vuoi cifrati con una password che conosci solo tu
+• Mappe, indirizzi e percorsi dai servizi OpenStreetMap (OSRM e Photon); puoi usare invece i tuoi server
+
+<b>Su misura</b>
+• Chiaro o scuro, colore d'accento o tema a colori, mappe chiare o scure
+• Testi di aiuto direttamente nelle impostazioni
+• In italiano, tedesco, francese e inglese
+
+TrickTrack è software libero con licenza GNU General Public License (GPL-3.0). Dati cartografici © contributori di OpenStreetMap.

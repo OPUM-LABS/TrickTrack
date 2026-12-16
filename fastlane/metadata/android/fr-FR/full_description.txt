@@ -1,0 +1,35 @@
+TrickTrack tient votre journal kilométrique à votre place. L'app détecte quand vous roulez, enregistre le trajet avec son itinéraire, et vous n'avez plus qu'à le valider : professionnel ou personnel, d'un seul geste. Sans compte, sans pub, sans pistage. Open source.
+
+<b>Enregistre tout seul</b>
+• Démarre quand vous roulez : par mouvement, quand le Bluetooth de la voiture ou Android Auto se connecte, ou seulement aux heures que vous choisissez
+• S'arrête quand vous vous garez, avec un délai d'immobilité et une vitesse minimale réglables
+• Enregistre même sans réseau et sauvegarde le trajet même si le téléphone s'éteint
+• Mode compteur pour les journaux qui demandent le kilométrage
+
+<b>Vérifié en un instant</b>
+• Les nouveaux trajets attendent dans « Réviser » : itinéraire sur la carte, note, valider ou rejeter
+• Professionnel ou personnel d'un geste, aussi directement depuis la notification
+• Des règles trient pour vous : un horaire (pro pendant les heures de travail, personnel en dehors), un type par défaut et des lieux toujours pro ou toujours personnels
+
+<b>Favoris</b>
+• Les lieux enregistrés remplacent les adresses par des noms comme « Bureau » ou « Client Berne »
+• Conducteurs, entreprises et véhicules avec logo de la marque et kilométrage
+• Saisie manuelle des trajets, avec la distance calculée par la route
+
+<b>Rapports et frais</b>
+• Journal PDF ou fichier CSV pour les impôts ou votre employeur, avec conducteur, entreprise et véhicule
+• Colonnes au choix, filtres par date, type ou texte
+• Frais de trajet selon votre propre tarif au kilomètre ou au mile, dans votre devise
+• Kilomètres, miles ou milles marins
+
+<b>Privé par conception</b>
+• Vos trajets restent sur votre téléphone : sans compte, sans pub, sans statistiques, sans rapports de plantage
+• Sauvegardes dans le dossier de votre choix, manuelles ou automatiques, chiffrées si vous le souhaitez par un mot de passe que vous seul connaissez
+• Cartes, adresses et itinéraires via les services OpenStreetMap (OSRM et Photon) ; vous pouvez utiliser vos propres serveurs
+
+<b>À votre goût</b>
+• Clair ou sombre, couleur d'accentuation ou thème coloré, cartes claires ou sombres
+• Textes d'aide directement dans les paramètres
+• En français, allemand, anglais et italien
+
+TrickTrack est un logiciel libre sous licence GNU General Public License (GPL-3.0). Données cartographiques © contributeurs OpenStreetMap.
