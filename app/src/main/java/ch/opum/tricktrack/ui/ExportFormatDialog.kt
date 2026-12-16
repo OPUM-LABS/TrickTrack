@@ -45,9 +45,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -167,9 +164,8 @@ fun ExportFormatDialog(
             // Trip Scope Selector
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
@@ -181,68 +177,22 @@ fun ExportFormatDialog(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     if (isFilterActive) {
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            SegmentedButton(
-                                selected = !exportAll,
-                                onClick = { exportAll = false },
-                                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                                colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    activeBorderColor = Color.Transparent,
-                                    inactiveContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    inactiveBorderColor = Color.Transparent
+                        ConnectedChoiceRow(
+                            options = listOf(
+                                ChoiceOption(
+                                    false,
+                                    stringResource(R.string.export_scope_filtered_title),
+                                    supportingText = pluralStringResource(R.plurals.export_scope_filtered_count, totalTripCount, filteredTrips.size, totalTripCount)
                                 ),
-                                border = BorderStroke(0.dp, Color.Transparent)
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier.padding(vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.export_scope_filtered_title),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = pluralStringResource(R.plurals.export_scope_filtered_count, totalTripCount, filteredTrips.size, totalTripCount),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            SegmentedButton(
-                                selected = exportAll,
-                                onClick = { exportAll = true },
-                                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                                colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    activeBorderColor = Color.Transparent,
-                                    inactiveContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    inactiveBorderColor = Color.Transparent
-                                ),
-                                border = BorderStroke(0.dp, Color.Transparent)
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier.padding(vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.export_scope_all_title),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = pluralStringResource(R.plurals.export_scope_all_count, totalTripCount, totalTripCount),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
+                                ChoiceOption(
+                                    true,
+                                    stringResource(R.string.export_scope_all_title),
+                                    supportingText = pluralStringResource(R.plurals.export_scope_all_count, totalTripCount, totalTripCount)
+                                )
+                            ),
+                            selected = exportAll,
+                            onSelect = { exportAll = it }
+                        )
                     } else {
                         Text(
                             text = pluralStringResource(R.plurals.export_scope_all_count, totalTripCount, totalTripCount),
@@ -361,7 +311,7 @@ fun ExportFormatDialog(
             // Two-Tabbed Options Box
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.small,
+                shape = MaterialTheme.shapes.large,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column {

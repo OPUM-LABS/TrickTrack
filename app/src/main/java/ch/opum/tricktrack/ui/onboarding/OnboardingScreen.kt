@@ -28,7 +28,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import kotlinx.coroutines.launch
@@ -54,6 +53,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ch.opum.tricktrack.R
+import ch.opum.tricktrack.ui.ConnectedChoiceRow
+import ch.opum.tricktrack.ui.ChoiceOption
+import ch.opum.tricktrack.ui.TripTypeToggle
+import ch.opum.tricktrack.ui.TripType
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
 import ch.opum.tricktrack.data.CarBrandHelper
 import ch.opum.tricktrack.ui.ClearableTextField
 import ch.opum.tricktrack.ui.settings.SettingsViewModel
@@ -73,7 +80,7 @@ fun OnboardingScreen(
     settingsViewModel: SettingsViewModel,
     favouritesViewModel: FavouritesViewModel
 ) {
-    var currentStep by remember { mutableStateOf(OnboardingStep.WELCOME) }
+    var currentStep by rememberSaveable { mutableStateOf(OnboardingStep.WELCOME) }
     val context = LocalContext.current
 
     val onNext: () -> Unit = {
@@ -104,8 +111,13 @@ fun OnboardingScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Progress Bar at the top
-            LinearProgressIndicator(
-                progress = { (currentStep.ordinal.toFloat()) / (OnboardingStep.entries.size - 1) },
+            val progress by animateFloatAsState(
+                targetValue = currentStep.ordinal.toFloat() / (OnboardingStep.entries.size - 1),
+                animationSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
+                label = "onboardingProgress"
+            )
+            LinearWavyProgressIndicator(
+                progress = { progress },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp),
@@ -179,8 +191,7 @@ fun WelcomeStep(
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = stringResource(R.string.onboarding_welcome_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -214,10 +225,8 @@ fun WelcomeStep(
             // 3-Step Overview Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-                )
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -248,6 +257,7 @@ fun WelcomeStep(
         }
 
         Button(
+            shapes = ButtonDefaults.shapes(),
             onClick = onStartSetup,
             modifier = Modifier
                 .fillMaxWidth()
@@ -340,17 +350,11 @@ fun PermissionsStep(
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = Icons.Default.Shield,
-                contentDescription = null,
-                modifier = Modifier.size(56.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
+            StepIcon(Icons.Default.Shield)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.onboarding_step_permissions_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -384,7 +388,8 @@ fun PermissionsStep(
             // Permissions Checklist Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     // 1. Precise Location
@@ -495,12 +500,14 @@ fun PermissionsStep(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             OutlinedButton(
+                shapes = ButtonDefaults.shapes(),
                 onClick = onBack,
                 modifier = Modifier.weight(0.38f)
             ) {
                 Text(stringResource(R.string.button_back))
             }
             Button(
+                shapes = ButtonDefaults.shapes(),
                 onClick = onNext,
                 modifier = Modifier.weight(0.62f),
                 colors = if (areAllPermissionsGranted) {
@@ -548,7 +555,7 @@ fun PermissionCheckRow(
                 Spacer(modifier = Modifier.width(6.dp))
                 if (isGranted) {
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = MaterialTheme.shapes.extraSmall,
                         color = LocalSuccessColors.current.successContainer
                     ) {
                         Text(
@@ -561,7 +568,7 @@ fun PermissionCheckRow(
                     }
                 } else if (isRequired) {
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = MaterialTheme.shapes.extraSmall,
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                     ) {
                         Text(
@@ -574,7 +581,7 @@ fun PermissionCheckRow(
                     }
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = MaterialTheme.shapes.extraSmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                     ) {
                         Text(
@@ -663,17 +670,11 @@ fun AddFavouritesStep(
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = Icons.Default.Star,
-                contentDescription = null,
-                modifier = Modifier.size(56.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
+            StepIcon(Icons.Default.Star)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.onboarding_step_favorites_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -688,7 +689,8 @@ fun AddFavouritesStep(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     // Driver Name
@@ -825,12 +827,14 @@ fun AddFavouritesStep(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             OutlinedButton(
+                shapes = ButtonDefaults.shapes(),
                 onClick = onBack,
                 modifier = Modifier.weight(0.38f)
             ) {
                 Text(stringResource(R.string.button_back))
             }
             Button(
+                shapes = ButtonDefaults.shapes(),
                 onClick = {
                     if (driverName.isNotBlank()) {
                         favouritesViewModel.addDriver(driverName)
@@ -987,17 +991,11 @@ fun TrackingPreferenceStep(
                 .weight(1f, fill = false)
                 .verticalScroll(scrollState)
         ) {
-            Icon(
-                imageVector = Icons.Default.DirectionsCar,
-                contentDescription = null,
-                modifier = Modifier.size(56.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
+            StepIcon(Icons.Default.DirectionsCar)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.onboarding_step_tracking_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -1012,7 +1010,8 @@ fun TrackingPreferenceStep(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     // Auto Tracking
@@ -1102,29 +1101,10 @@ fun TrackingPreferenceStep(
                     // Default Trip Type
                     Text(stringResource(R.string.settings_default_type_title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                     Spacer(modifier = Modifier.height(8.dp))
-                    val tripTypes = listOf(stringResource(R.string.trip_type_business), stringResource(R.string.trip_type_personal))
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        tripTypes.forEachIndexed { index, label ->
-                            SegmentedButton(
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = tripTypes.size),
-                                onClick = { settingsViewModel.setDefaultTripType(index == 0) },
-                                selected = (index == 0) == defaultIsBusiness,
-                                colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    activeBorderColor = Color.Transparent,
-                                    inactiveContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                    disabledActiveBorderColor = Color.Transparent,
-                                    disabledInactiveBorderColor = Color.Transparent
-                                ),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                            ) {
-                                Text(label)
-                            }
-                        }
-                    }
+                    TripTypeToggle(
+                        selectedType = if (defaultIsBusiness) TripType.BUSINESS else TripType.PERSONAL,
+                        onSelect = { settingsViewModel.setDefaultTripType(it == TripType.BUSINESS) }
+                    )
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
@@ -1136,38 +1116,20 @@ fun TrackingPreferenceStep(
                         DistanceUnit.MILES to stringResource(R.string.settings_unit_miles),
                         DistanceUnit.NAUTICAL_MILES to stringResource(R.string.settings_unit_nautical)
                     )
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        unitOptions.forEachIndexed { index, (unit, _) ->
-                            SegmentedButton(
-                                shape = SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = unitOptions.size
-                                ),
-                                onClick = { settingsViewModel.setDistanceUnit(unit) },
-                                selected = distanceUnit == unit,
-                                colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    activeBorderColor = Color.Transparent,
-                                    inactiveContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                    disabledActiveBorderColor = Color.Transparent,
-                                    disabledInactiveBorderColor = Color.Transparent
-                                ),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                            ) {
-                                Text(
-                                    text = when (unit) {
-                                        DistanceUnit.KM -> "km"
-                                        DistanceUnit.MILES -> "mi"
-                                        DistanceUnit.NAUTICAL_MILES -> "NM"
-                                    },
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-                        }
-                    }
+                    ConnectedChoiceRow(
+                        options = unitOptions.map { (unit, _) ->
+                            ChoiceOption(
+                                unit,
+                                when (unit) {
+                                    DistanceUnit.KM -> "km"
+                                    DistanceUnit.MILES -> "mi"
+                                    DistanceUnit.NAUTICAL_MILES -> "NM"
+                                }
+                            )
+                        },
+                        selected = distanceUnit,
+                        onSelect = { settingsViewModel.setDistanceUnit(it) }
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -1180,17 +1142,37 @@ fun TrackingPreferenceStep(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             OutlinedButton(
+                shapes = ButtonDefaults.shapes(),
                 onClick = onBack,
                 modifier = Modifier.weight(0.38f)
             ) {
                 Text(stringResource(R.string.button_back))
             }
             Button(
+                shapes = ButtonDefaults.shapes(),
                 onClick = onFinish,
                 modifier = Modifier.weight(0.62f)
             ) {
                 Text(stringResource(R.string.onboarding_finish))
             }
         }
+    }
+}
+
+/** Large step icon in an accent tile, as on the Settings groups. */
+@Composable
+private fun StepIcon(icon: ImageVector) {
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier
+                .padding(18.dp)
+                .size(40.dp)
+        )
     }
 }

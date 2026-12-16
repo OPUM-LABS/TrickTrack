@@ -29,14 +29,11 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
@@ -51,9 +48,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -92,6 +86,8 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.opum.tricktrack.R
+import ch.opum.tricktrack.ui.TripTypeToggle
+import ch.opum.tricktrack.ui.TripType
 import ch.opum.tricktrack.data.CarBrandHelper
 import ch.opum.tricktrack.data.Trip
 import ch.opum.tricktrack.ui.CalculationError
@@ -998,41 +994,13 @@ fun EditTripDialog(
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
-            val tripTypes = listOf(stringResource(R.string.trip_type_business), stringResource(R.string.trip_type_personal))
-            val icons = listOf(Icons.Default.Work, Icons.Default.Person)
 
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                tripTypes.forEachIndexed { index, label ->
-                    SegmentedButton(
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = tripTypes.size
-                        ),
-                        onClick = { tripType = if (index == 0) "Business" else "Personal" },
-                        selected = (if (index == 0) "Business" else "Personal") == tripType,
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            activeBorderColor = Color.Transparent,
-                            inactiveContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                            inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            disabledActiveBorderColor = Color.Transparent,
-                            disabledInactiveBorderColor = Color.Transparent
-                        ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                        icon = {
-                            Icon(
-                                imageVector = icons[index],
-                                contentDescription = label,
-                                modifier = Modifier.size(ButtonDefaults.IconSize)
-                            )
-                        }
-                    ) {
-                        Text(label)
-                    }
+            TripTypeToggle(
+                selectedType = if (tripType == "Business") TripType.BUSINESS else TripType.PERSONAL,
+                onSelect = {
+                    tripType = if (it == TripType.BUSINESS) "Business" else "Personal"
                 }
-            }
+            )
             Spacer(modifier = Modifier.height(16.dp))
 
             ExposedDropdownMenuBox(

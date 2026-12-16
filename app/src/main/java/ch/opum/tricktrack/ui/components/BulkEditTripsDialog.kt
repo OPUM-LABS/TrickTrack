@@ -2,7 +2,6 @@ package ch.opum.tricktrack.ui.components
 
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,10 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,9 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -57,6 +50,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.opum.tricktrack.R
+import ch.opum.tricktrack.ui.TripTypeToggle
+import ch.opum.tricktrack.ui.TripType
 import ch.opum.tricktrack.data.Trip
 import ch.opum.tricktrack.data.VehicleEntity
 import ch.opum.tricktrack.ui.ClearableTextField
@@ -179,46 +174,15 @@ fun BulkEditTripsDialog(
                 )
             }
 
-            val tripTypes = listOf(stringResource(R.string.trip_type_business), stringResource(R.string.trip_type_personal))
-            val icons = listOf(Icons.Default.Work, Icons.Default.Person)
 
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .alpha(if (updateType) 1f else 0.45f)
-            ) {
-                tripTypes.forEachIndexed { index, label ->
-                    val isSelected = (if (index == 0) "Business" else "Personal") == selectedType
-                    SegmentedButton(
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = tripTypes.size),
-                        onClick = {
-                            selectedType = if (index == 0) "Business" else "Personal"
-                            updateType = true
-                        },
-                        selected = isSelected,
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            activeBorderColor = Color.Transparent,
-                            inactiveContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                            inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            disabledActiveBorderColor = Color.Transparent,
-                            disabledInactiveBorderColor = Color.Transparent
-                        ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                        icon = {
-                            Icon(
-                                imageVector = icons[index],
-                                contentDescription = label,
-                                modifier = Modifier.size(ButtonDefaults.IconSize)
-                            )
-                        }
-                    ) {
-                        Text(label)
-                    }
-                }
-            }
+            TripTypeToggle(
+                selectedType = if (selectedType == "Business") TripType.BUSINESS else TripType.PERSONAL,
+                onSelect = {
+                    selectedType = if (it == TripType.BUSINESS) "Business" else "Personal"
+                    updateType = true
+                },
+                modifier = Modifier.alpha(if (updateType) 1f else 0.45f)
+            )
 
             Spacer(modifier = Modifier.height(20.dp))
 

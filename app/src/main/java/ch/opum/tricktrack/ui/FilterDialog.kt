@@ -1,8 +1,6 @@
 package ch.opum.tricktrack.ui
 
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +22,6 @@ import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
@@ -46,9 +43,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import ch.opum.tricktrack.ui.components.PencilHelpHint
 import ch.opum.tricktrack.ui.components.SettingHelpBox
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -160,35 +154,11 @@ fun FilterDialog(
                 Triple(TripType.PERSONAL, stringResource(R.string.trip_type_personal), Icons.Default.Person)
             )
 
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                tripTypes.forEachIndexed { index, (type, label, icon) ->
-                    SegmentedButton(
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = tripTypes.size),
-                        onClick = { selectedType = type },
-                        selected = selectedType == type,
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            activeBorderColor = Color.Transparent,
-                            inactiveContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                            inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            disabledActiveBorderColor = Color.Transparent,
-                            disabledInactiveBorderColor = Color.Transparent
-                        ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                        icon = {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = label,
-                                modifier = Modifier.padding(start = 4.dp).size(ButtonDefaults.IconSize)
-                            )
-                        }
-                    ) {
-                        Text(label, maxLines = 1, modifier = Modifier.basicMarquee())
-                    }
-                }
-            }
+            ConnectedChoiceRow(
+                options = tripTypes.map { (type, label, icon) -> ChoiceOption(type, label, icon) },
+                selected = selectedType,
+                onSelect = { selectedType = it }
+            )
             if (showSettingsHelp) {
                 SettingHelpBox(helpText = stringResource(R.string.filter_help_trip_type))
             }

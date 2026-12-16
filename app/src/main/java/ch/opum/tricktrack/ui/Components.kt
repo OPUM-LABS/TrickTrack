@@ -560,7 +560,13 @@ fun Modifier.clearFocusOnTap(): Modifier {
 }
 
 /** One option of a [ConnectedChoiceRow]. */
-data class ChoiceOption<T>(val value: T, val label: String, val icon: ImageVector? = null)
+data class ChoiceOption<T>(
+    val value: T,
+    val label: String,
+    val icon: ImageVector? = null,
+    /** Optional second, smaller line under the label (for example a count). */
+    val supportingText: String? = null
+)
 
 /**
  * A single choice between a few options as a connected button group: the selected button
@@ -601,7 +607,22 @@ fun <T> ConnectedChoiceRow(
                     Icon(imageVector = it, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                 }
-                Text(option.label, maxLines = 1, modifier = Modifier.basicMarquee())
+                if (option.supportingText == null) {
+                    Text(option.label, maxLines = 1, modifier = Modifier.basicMarquee())
+                } else {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(vertical = 6.dp)
+                    ) {
+                        Text(option.label, maxLines = 1, modifier = Modifier.basicMarquee())
+                        Text(
+                            text = option.supportingText,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            modifier = Modifier.basicMarquee()
+                        )
+                    }
+                }
             }
         }
     }
