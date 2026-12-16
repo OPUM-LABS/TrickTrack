@@ -547,4 +547,6 @@
         <item quantity="many">%d viaggi pronti per la revisione</item>
         <item quantity="other">%d viaggi pronti per la revisione</item>
     </plurals>
+    <string name="settings_help_open_section">Apri una sezione per vedere le note di aiuto</string>
+    <string name="about_font_attribution">Carattere scritto a mano: Caveat (SIL Open Font License)</string>
 </resources>

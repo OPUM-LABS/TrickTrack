@@ -93,6 +93,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -144,6 +145,7 @@ import ch.opum.tricktrack.ui.ViewModelFactory
 import ch.opum.tricktrack.ui.clearFocusOnTap
 import ch.opum.tricktrack.ui.components.ColorPickerDialog
 import ch.opum.tricktrack.ui.components.ExpandableSettingsGroup
+import ch.opum.tricktrack.ui.components.OpenSectionHelpNote
 import ch.opum.tricktrack.ui.components.SettingHelpBox
 import ch.opum.tricktrack.ui.troubleshooting.TroubleshootingViewModel
 import ch.opum.tricktrack.domain.SettingLimits
@@ -547,6 +549,10 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
+                    text = stringResource(R.string.about_font_attribution),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
                     text = copyrightAnnotatedString,
                     style = MaterialTheme.typography.labelSmall
                 )
@@ -639,6 +645,9 @@ fun SettingsScreen(
         val isWinterModeEnabled by viewModel.isWinterModeEnabled.collectAsStateWithLifecycle()
         val showSettingsHelp by viewModel.showSettingsHelp.collectAsStateWithLifecycle()
         var showColorPickerDialog by rememberSaveable { mutableStateOf(false) }
+        // Which groups are open (by index): with help on and all closed, a note says where the help went.
+        val openGroups = remember { mutableStateMapOf<Int, Boolean>() }
+        val groupOpened: (Int) -> (Boolean) -> Unit = { index -> { open -> openGroups[index] = open } }
 
         if (showColorPickerDialog) {
             ColorPickerDialog(
@@ -655,11 +664,16 @@ fun SettingsScreen(
             )
         }
 
+        AnimatedVisibility(visible = showSettingsHelp && openGroups.values.none { it }) {
+            OpenSectionHelpNote()
+        }
+
         ExpandableSettingsGroup(
             title = stringResource(R.string.settings_appearance_title),
             description = stringResource(R.string.settings_appearance_description),
             icon = Icons.Default.Palette,
             index = 0,
+            onExpandedChange = groupOpened(0),
             count = SETTINGS_GROUP_COUNT
         ) {
             Card(
@@ -782,6 +796,7 @@ fun SettingsScreen(
             description = stringResource(R.string.settings_tracking_settings_description),
             icon = Icons.Default.Sensors,
             index = 1,
+            onExpandedChange = groupOpened(1),
             count = SETTINGS_GROUP_COUNT
         ) {
             // Tracking Settings
@@ -1163,6 +1178,7 @@ fun SettingsScreen(
             description = stringResource(R.string.settings_tracking_defaults_description),
             icon = Icons.Default.Tune,
             index = 2,
+            onExpandedChange = groupOpened(2),
             count = SETTINGS_GROUP_COUNT
         ) {
             // Trip Defaults
@@ -1444,6 +1460,7 @@ fun SettingsScreen(
             description = stringResource(R.string.settings_backup_restore_description),
             icon = Icons.Default.Backup,
             index = 3,
+            onExpandedChange = groupOpened(3),
             count = SETTINGS_GROUP_COUNT
         ) {
             Card(
@@ -1539,6 +1556,7 @@ fun SettingsScreen(
             description = stringResource(R.string.settings_advanced_settings_description),
             icon = Icons.Default.Build,
             index = 4,
+            onExpandedChange = groupOpened(4),
             count = SETTINGS_GROUP_COUNT
         ) {
             // New Card for Server Settings
@@ -1575,6 +1593,7 @@ fun SettingsScreen(
             description = stringResource(R.string.settings_diagnostics_description),
             icon = Icons.Default.HealthAndSafety,
             index = 5,
+            onExpandedChange = groupOpened(5),
             count = SETTINGS_GROUP_COUNT
         ) {
             Card(

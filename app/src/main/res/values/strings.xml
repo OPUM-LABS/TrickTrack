@@ -535,4 +535,6 @@
         <item quantity="one">%d trip ready for review</item>
         <item quantity="other">%d trips ready for review</item>
     </plurals>
+    <string name="settings_help_open_section">Open a section to see the help notes</string>
+    <string name="about_font_attribution">Handwriting font: Caveat (SIL Open Font License)</string>
 </resources>

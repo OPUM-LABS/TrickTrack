@@ -547,4 +547,6 @@
         <item quantity="many">%d trajets prêts pour révision</item>
         <item quantity="other">%d trajets prêts pour révision</item>
     </plurals>
+    <string name="settings_help_open_section">Ouvrez une section pour voir les notes d\'aide</string>
+    <string name="about_font_attribution">Police manuscrite : Caveat (SIL Open Font License)</string>
 </resources>

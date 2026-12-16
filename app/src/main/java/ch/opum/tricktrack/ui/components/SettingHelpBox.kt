@@ -1,23 +1,12 @@
 package ch.opum.tricktrack.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -28,47 +17,35 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 
+/**
+ * A help note next to a setting, like a pen annotation on the screen: text in the ink colour and a hand-drawn curly
+ * arrow pointing up at the setting it explains. No box. The text uses the normal font on purpose: whole sentences
+ * in handwriting were hard to read; handwriting is kept for the short hints ([PencilHelpHint], [OpenSectionHelpNote]).
+ */
 @Composable
 fun SettingHelpBox(
     helpText: String,
     modifier: Modifier = Modifier
 ) {
-    val primaryColor = MaterialTheme.colorScheme.primary
+    val primaryColor = helpInk
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 18.dp, bottom = 4.dp)
+            .padding(top = 16.dp, bottom = 4.dp)
     ) {
-        // Styled Help Text Box
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
-                    contentDescription = null,
-                    tint = primaryColor,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = helpText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
+        Text(
+            text = helpText,
+            style = MaterialTheme.typography.bodySmall,
+            color = primaryColor,
+            modifier = Modifier.padding(start = ARROW_ROOM + 8.dp, top = 4.dp, end = 4.dp)
+        )
 
-        // Curved arrow branching out from the left edge of the box and pointing up-right towards the topic
+        // Curved arrow from the start of the note, pointing up-right towards the topic
         Canvas(
-            modifier = Modifier.matchParentSize()
+            modifier = Modifier
+                .matchParentSize()
+                .padding(start = ARROW_ROOM)
         ) {
             val startX = 0f
             val startY = 8.dp.toPx()
@@ -147,3 +124,6 @@ fun SettingHelpBox(
         }
     }
 }
+
+/** Room left of the note for the arrow's curl. */
+private val ARROW_ROOM = 12.dp
