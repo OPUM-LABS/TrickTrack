@@ -552,4 +552,5 @@
     <string name="button_apply">Appliquer</string>
     <string name="button_merge">Fusionner</string>
     <string name="button_add">Ajouter</string>
+    <string name="permission_dialog_message_battery">Pour que les trajets soient enregistrés même écran éteint, veuillez modifier le réglage de la batterie :\n\n1. Appuyez sur \u00ab %1$s \u00bb ci-dessous.\n2. Appuyez sur \u00ab Batterie \u00bb.\n3. Choisissez \u00ab Non restreinte \u00bb.</string>
 </resources>

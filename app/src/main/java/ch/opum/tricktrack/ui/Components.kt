@@ -2,7 +2,9 @@ package ch.opum.tricktrack.ui
 
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
@@ -393,7 +395,8 @@ fun DialogButtonRow(
     buttons: @Composable RowScope.() -> Unit
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        // Intrinsic height: when one label wraps to two lines, both buttons grow to the same height.
+        modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -427,11 +430,12 @@ fun RowScope.DialogConfirmButton(
         } else {
             ButtonDefaults.buttonColors()
         },
-        modifier = modifier.weight(1f).heightIn(min = 48.dp)
+        modifier = modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
         Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Long labels (German "Einstellungen öffnen") wrap to a second line instead of being cut off.
+        Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
 
@@ -458,11 +462,12 @@ fun RowScope.DialogCancelButton(
             ButtonDefaults.outlinedButtonColors()
         },
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.weight(1f).heightIn(min = 48.dp)
+        modifier = modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
         Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Long labels (German "Einstellungen öffnen") wrap to a second line instead of being cut off.
+        Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
 

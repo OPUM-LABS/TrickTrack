@@ -552,4 +552,5 @@
     <string name="button_apply">Applica</string>
     <string name="button_merge">Unisci</string>
     <string name="button_add">Aggiungi</string>
+    <string name="permission_dialog_message_battery">Per registrare i viaggi anche a schermo spento, modifica l\'impostazione della batteria:\n\n1. Tocca \u00ab%1$s\u00bb qui sotto.\n2. Tocca \u00abBatteria\u00bb.\n3. Scegli \u00abSenza restrizioni\u00bb.</string>
 </resources>

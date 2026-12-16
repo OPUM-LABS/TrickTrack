@@ -202,6 +202,8 @@ fun rememberPermissionHelper(): (TrackingMode, onSuccess: () -> Unit) -> Unit {
     val permDialogTitleBackgroundLocation = stringResource(R.string.permission_dialog_title_background_location)
     val permDialogMessageBackgroundLocation = stringResource(R.string.permission_dialog_message_background_location)
     val openSettings = stringResource(R.string.open_settings)
+    val permDialogTitleBattery = stringResource(R.string.permission_battery_optimization_title)
+    val permDialogMessageBattery = stringResource(R.string.permission_dialog_message_battery, openSettings)
 
     checkAndRequest = check@{ trackingMode, successCallback ->
         currentTrackingMode = trackingMode
@@ -241,9 +243,9 @@ fun rememberPermissionHelper(): (TrackingMode, onSuccess: () -> Unit) -> Unit {
         }
 
         if (!isBatteryOptimizationIgnored(context)) {
-            dialogTitle = "Background Reliability"
-            dialogMessage = "To ensure trips record while the screen is off, please update the battery setting:\n\n1. Tap 'Open Settings' below.\n2. Tap 'Battery'.\n3. Select 'Unrestricted'."
-            confirmButtonText = "Open Settings"
+            dialogTitle = permDialogTitleBattery
+            dialogMessage = permDialogMessageBattery
+            confirmButtonText = openSettings
             onPositive = { openAppSettings(context) }
             showDialog = true
             return@check

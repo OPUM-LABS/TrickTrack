@@ -538,4 +538,5 @@
     <string name="button_apply">Anwenden</string>
     <string name="button_merge">Zusammenführen</string>
     <string name="button_add">Hinzufügen</string>
+    <string name="permission_dialog_message_battery">Damit Fahrten auch bei ausgeschaltetem Bildschirm aufgezeichnet werden, ändern Sie bitte die Akku-Einstellung:\n\n1. Tippen Sie unten auf \u201e%1$s\u201c.\n2. Tippen Sie auf \u201eAkku\u201c.\n3. Wählen Sie \u201eUneingeschränkt\u201c.</string>
 </resources>

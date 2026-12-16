@@ -540,4 +540,5 @@
     <string name="button_apply">Apply</string>
     <string name="button_merge">Merge</string>
     <string name="button_add">Add</string>
+    <string name="permission_dialog_message_battery">To keep recording trips while the screen is off, please change the battery setting:\n\n1. Tap \u201c%1$s\u201d below.\n2. Tap \u201cBattery\u201d.\n3. Choose \u201cUnrestricted\u201d.</string>
 </resources>
