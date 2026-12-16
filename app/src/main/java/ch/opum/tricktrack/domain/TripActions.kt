@@ -105,13 +105,14 @@ class TripActions(
             )
             cascadeAndSync(newVehicleId) { repository.updateTripAndCascade(updated) }
         }
-        // An old vehicle whose newest trip moved away now reads at its own newest trip's end.
+        // An old vehicle whose newest trip moved away now reads at its own newest trip's end, or, with no trips
+        // left, where the oldest moved trip started.
         for (oldVehicleId in moved.mapNotNull { it.vehicleId }.toSet()) {
             val vehicle = favouritesRepository.getVehicleById(oldVehicleId) ?: continue
-            val movedEnds = moved.filter { it.vehicleId == oldVehicleId }.mapNotNull { it.endOdometer }
-            if (movedEnds.none { kotlin.math.abs(it - vehicle.currentOdometer) < 0.05 }) continue
-            val latestEnd = repository.latestEndOdometer(oldVehicleId) ?: continue
-            favouritesRepository.updateVehicle(vehicle.copy(currentOdometer = latestEnd))
+            val movedFromIt = moved.filter { it.vehicleId == oldVehicleId }
+            if (movedFromIt.none { kotlin.math.abs((it.endOdometer ?: -1.0) - vehicle.currentOdometer) < TripRules.CHAIN_TOLERANCE_KM }) continue
+            val reading = repository.latestEndOdometer(oldVehicleId) ?: movedFromIt.first().startOdometer ?: continue
+            favouritesRepository.updateVehicle(vehicle.copy(currentOdometer = reading))
         }
     }
 
