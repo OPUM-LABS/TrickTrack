@@ -4,8 +4,6 @@
   <a href="https://buymeacoffee.com/opum_labs" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="60" style="height: 60px !important;width: 217px !important;"></a>
 </div>
 
-![App Logo](pictures/tricktrack_logo.png)
-
 **TrickTrack** is a smart, automated GPS mileage tracker for Android built with modern Jetpack Compose. It automatically detects when you are driving — either via Bluetooth / Android Auto connection or movement activity — and logs your trips effortlessly. Designed from the ground up for privacy, battery efficiency, and offline resilience.
 
 ![App Screenshot](pictures/banner.png)
